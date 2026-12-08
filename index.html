@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grammar Check</title>
+<meta name="claude:search" content="An interactive English grammar test built on the scope and sequence of two coursebook levels, a blue book and a green book, each with a Connect unit and units one to six. Learners tap units or single grammar points on a colour-coded unit map, choose practice or timed exam mode, and answer multiple-choice, gap-fill, find-the-mistake, sentence-building and rewrite questions. Results show a score, a bar for each grammar point, rule reminders and a review of every answer; it works like a workbook quiz or ESL grammar placement test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700&family=Oswald:wght@300;500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bright classroom workbook, confident and clear, never childish.
+   IDEA: the coursebook's own scope-and-sequence table, turned into a live test.
+   PICTURE: the two-book unit map (blue level, green level) you tap to build a test.
+   COLOUR and TYPE: book cyan, book green, expansion gold on white; Oswald for unit titles like the book, Source Sans 3 for text.
+   LAYOUT: title band, settings row, two-column unit map, sticky start bar; quiz card; results with score, bars and review. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1316);--ink:light-dark(#0f1d24,#e6eff2);--mut:light-dark(#52646c,#97a9b1);--line:light-dark(#d3e0e6,#233238);--card:light-dark(#f3f8fa,#131e23);
+--blue:light-dark(#0a9fdc,#38b5ea);--blueS:light-dark(#d4edf9,#0f3142);--green:light-dark(#358a5e,#5cb889);--greenS:light-dark(#d8ebdf,#123222);--gold:#e8b11c;--goldS:light-dark(#faecc4,#3a2e0c);--ok:light-dark(#1f8a4c,#4cc77e);--bad:light-dark(#d23c32,#ff7a6f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.osw{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:500;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.A{--c:var(--blue);--cs:var(--blueS)}.B{--c:var(--green);--cs:var(--greenS)}
+.btn{min-height:44px;padding:8px 20px;border-radius:8px;border:2px solid var(--line);background:var(--bg);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#0f2a36;color:#fff;border-bottom:6px solid;border-image:linear-gradient(90deg,var(--blue) 0 50%,var(--green) 50% 100%) 1}
+.top h1{font-size:clamp(34px,5vw,52px);font-weight:500;letter-spacing:.01em}
+.top p{margin:10px 0 0;max-width:62ch;font-size:17px;opacity:.95}
+.top{padding-bottom:clamp(22px,3.5vw,48px)}
+.top .wrap{text-align:center}
+.who{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 10px;margin-top:10px;font:400 14px/1.6 "Noto Kufi Arabic","Source Sans 3",sans-serif;opacity:.95}.who b{font-weight:700}
+@media(max-width:520px){.who{flex-direction:column;align-items:center}.who span:nth-child(2){display:none}}
+</style>
+<header class="band top"><div class="wrap">
+  <h1>Grammar check</h1>
+  <div class="who" dir="rtl" lang="ar"><b>إعداد: د. عثمان بن محمد الشقيفي</b><span>·</span><span>المدرسة السعودية في بكين</span></div>
+</div></header>
+
+<main id="pick" hidden>
+<style>
+.grades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%;max-width:560px;margin:0 auto}
+@media(max-width:480px){.grades{grid-template-columns:minmax(0,1fr)}}
+.grade{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:0;color:#fff;background:var(--c);border-radius:14px;padding:22px 16px;cursor:pointer;box-shadow:0 12px 26px -18px rgba(0,30,50,.6);transition:transform .15s,filter .15s}
+.grade:hover{transform:translateY(-2px);filter:brightness(1.06)}.grade:active{transform:none}
+.grade h2{font-size:30px;font-weight:500}.grade p{margin:0;font-size:15px;font-weight:600;opacity:.9}
+.pickq{text-align:center;font:300 clamp(24px,3vw,30px) Oswald,sans-serif;margin:0 0 22px;color:var(--mut)}
+#pick .band{min-height:calc(100vh - 170px);display:flex;flex-direction:column;justify-content:center;background:var(--card)}
+</style>
+<section class="band"><p class="pickq">Choose your class to start</p><div class="grades">
+  <button class="grade A" data-g="grade-11"><h2>Grade 11</h2></button>
+  <button class="grade B" data-g="grade-12"><h2>Grade 12</h2></button>
+</div></section>
+</main>
+
+<main id="setup">
+<style>
+.books.one{grid-template-columns:minmax(0,1fr);max-width:900px}
+.cls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.cls b{font:500 22px Oswald,sans-serif;background:var(--c);color:#fff;padding:4px 14px;border-radius:6px}.cls a{color:var(--ink);font-weight:600}
+.setbar{padding-block:18px;border-bottom:1px solid var(--line);background:var(--card)}
+.ctrls{display:flex;gap:14px 22px;flex-wrap:wrap;align-items:flex-end}
+.ctrls label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+.ctrls input,.ctrls select{min-height:44px;font-size:16px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.seg{display:flex;border:2px solid var(--line);border-radius:8px;overflow:hidden}.seg button{min-height:40px;padding:6px 16px;border:0;background:var(--bg);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.picks{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.picks button{min-height:38px;padding:4px 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg);font-size:15px;font-weight:600}
+.picks .pa{border-color:var(--blue)}.picks .pb{border-color:var(--green)}
+.books{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+@media(max-width:900px){.books{grid-template-columns:minmax(0,1fr)}}
+.bk h2{font-size:26px;font-weight:300;display:flex;align-items:center;gap:10px;margin-bottom:12px}.bk h2::before{content:"";width:18px;height:18px;border-radius:4px;background:var(--c)}
+.unit{display:grid;grid-template-columns:minmax(0,13.5em) minmax(0,1fr);border:1px solid var(--line);border-left:0;margin-top:-1px;background:var(--bg)}
+@media(max-width:520px){.unit{grid-template-columns:minmax(0,1fr)}}
+.uh{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:stretch;text-align:start;border:0;padding:0;background:var(--cs);min-height:64px}
+.num{background:var(--c);color:#fff;font:500 30px/1 Oswald,sans-serif;display:grid;place-items:center}
+.ut{padding:10px 12px;font:300 21px/1.1 Oswald,sans-serif}.ut small{display:block;font:700 14px "Source Sans 3",sans-serif;margin-top:4px;color:var(--ink)}
+.uc{align-self:center;padding:0 10px;font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap}
+.unit:not(.full):not(.part) .uh{background:var(--card)}.unit:not(.full):not(.part) .num{background:var(--line);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px;align-content:flex-start}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);font-size:15px;text-align:start;line-height:1.25;color:var(--mut)}
+.chip.on{border-color:var(--c);background:var(--cs);color:var(--ink);font-weight:600}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--mut)}.dot.hi{background:var(--ok);border-color:var(--ok)}.dot.md{background:var(--gold);border-color:var(--gold)}.dot.lo{background:var(--bad);border-color:var(--bad)}
+.key{font-size:14px;color:var(--mut);margin:14px 0 0;display:flex;gap:16px;flex-wrap:wrap;align-items:center}.key span{display:inline-flex;gap:6px;align-items:center}
+.go{position:sticky;bottom:0;z-index:5;background:var(--ink);color:var(--bg);padding:12px max(5vw,16px)}
+.go .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.go .btn{background:var(--gold);color:#111;border-color:var(--gold);font-size:18px;padding-inline:28px}
+.note{font-size:13px;color:var(--mut);margin-top:18px}
+</style>
+<section class="band setbar"><div class="wrap">
+  <div class="cls" id="clsBar"><b id="clsName"></b><a href="#choose">Change class</a></div>
+  <div class="ctrls">
+    <label>Student name<input id="name" autocomplete="off" placeholder="Optional"></label>
+    <label>Questions<select id="nq"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option><option value="0">All selected</option></select></label>
+    <label>Mode<div class="seg" id="mode"><button data-m="practice">Practice</button><button data-m="exam">Exam</button></div></label>
+    <label id="minsL">Time limit<select id="mins"><option value="0">No limit</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label>
+  </div>
+  <div class="picks" id="picks"><button data-q="A" class="pa">Whole Blue book</button><button data-q="B" class="pb">Whole Green book</button><button data-q="all">Both books</button><button data-q="weak">My weak points</button><button data-q="none">Clear</button></div>
+</div></section>
+<section class="band" id="map"><div class="wrap">
+  <div class="books">
+    <div class="bk A"><h2>Blue book</h2><div id="bookA"></div></div>
+    <div class="bk B"><h2>Green book</h2><div id="bookB"></div></div>
+  </div>
+  <p class="key">Tap a unit to select all its grammar, or tap single points. Dots show your last results on this device: <span><i class="dot hi"></i>80%+</span><span><i class="dot md"></i>50–79%</span><span><i class="dot lo"></i>under 50%</span><span><i class="dot"></i>not tried</span></p>
+  <p class="note">Questions are original practice items written to match each grammar point in the books' scope and sequence; they are not copied from the books.</p>
+</div></section>
+<div class="go"><div class="wrap"><span id="count"></span><button class="btn" id="start">Start</button></div></div>
+</main>
+
+<main id="quiz" hidden>
+<style>
+.qtop{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.qtop .wrap{max-width:860px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;border-radius:6px;overflow:hidden;background:var(--cs);font:300 17px Oswald,sans-serif}.pill b{background:var(--c);color:#fff;font-weight:500;padding:3px 10px}.pill span{padding:3px 10px}
+#qn{font-weight:700;font-size:15px;margin-inline-start:auto}#clock{font:500 18px Oswald,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}#clock.late{color:var(--bad)}
+.track{height:6px;background:var(--line);flex-basis:100%;border-radius:3px;overflow:hidden}#bar{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .3s}
+.qwrap{max-width:860px;margin:0 auto}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:0 10px 30px -18px rgba(0,30,50,.35)}
+.ch{background:var(--cs);padding:14px 20px;border-bottom:3px solid var(--c)}.ch small{display:block;font-weight:700;font-size:14px;color:var(--mut)}.ch h3{font-size:24px;font-weight:300}
+.cb{padding:22px 20px 26px}
+.qt{font-size:clamp(20px,2.6vw,24px);line-height:1.45;margin:0 0 18px}
+.gap{display:inline-block;min-width:4em;border-bottom:3px solid var(--c);margin:0 4px}
+.qt input,.tin{font-size:18px;min-height:44px;padding:4px 10px;border:2px solid var(--c);border-radius:8px;background:var(--bg);color:var(--ink);width:min(11em,100%);margin:2px 4px}
+.tin{width:100%;margin:8px 0 0}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;text-align:start;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-size:18px}
+.opt kbd{font:600 13px "Source Sans 3",sans-serif;border:1.5px solid var(--line);border-radius:5px;padding:1px 7px;color:var(--mut)}
+.opt.sel,.tok.sel{border-color:var(--c);background:var(--cs)}
+.opt.right,.tok.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}.opt.wrong,.tok.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.opt:disabled,.tok:disabled{cursor:default;color:var(--ink)}
+.toks,.line,.bank{display:flex;flex-wrap:wrap;gap:8px}
+.tok,.w{min-height:44px;padding:6px 12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);font-size:19px}
+.line{min-height:64px;padding:8px;border:2px dashed var(--c);border-radius:10px;margin-bottom:14px;align-items:center}
+.line .w{background:var(--cs);border-color:var(--c)}.w.used{visibility:hidden}.endp{font-size:22px;font-weight:700}
+.orig{font-size:20px;background:var(--card);border-left:4px solid var(--c);padding:10px 14px;margin:0 0 14px;border-radius:0 8px 8px 0}
+.lbl{font-size:15px;font-weight:600;color:var(--mut)}
+.fb{margin-top:20px;padding:14px 16px;border-radius:10px;font-size:16px}.fb.ok{background:color-mix(in srgb,var(--ok) 13%,var(--bg));border-left:5px solid var(--ok)}.fb.no{background:color-mix(in srgb,var(--bad) 11%,var(--bg));border-left:5px solid var(--bad)}
+.fb .rule{margin:8px 0 0;color:var(--mut);font-size:15px}.fb em{font-style:normal;font-weight:700}
+.nav{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px}.pal button{width:40px;height:40px;border-radius:8px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:14px}
+.pal .has{background:var(--cs);border-color:var(--c)}.pal .cur{outline:3px solid var(--ink);outline-offset:1px}
+.hint{font-size:14px;color:var(--mut);margin-top:16px}
+</style>
+<div class="qtop"><div class="wrap"><span class="pill" id="qpill"></span><span id="qn"></span><span id="clock"></span><button class="btn" id="quit" style="min-height:38px;padding:4px 14px">Quit</button><div class="track"><div id="bar"></div></div></div></div>
+<section class="band"><div class="qwrap"><div class="card" id="card"></div><div class="nav" id="nav"></div><div class="pal" id="pal"></div><p class="hint">Keys: 1–3 choose an option · Enter checks or moves on.</p></div></section>
+</main>
+
+<main id="res" hidden>
+<style>
+.rtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:600px){.rtop{grid-template-columns:minmax(0,1fr)}}
+.ring{width:clamp(150px,22vw,200px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c1) calc(var(--p)*1%),var(--line) 0)}
+.ring div{width:78%;aspect-ratio:1;border-radius:50%;background:var(--bg);display:grid;place-items:center;text-align:center}
+.ring b{font:500 clamp(44px,6vw,60px)/1 Oswald,sans-serif}.ring small{font-size:14px;color:var(--mut);font-weight:600}
+.rtop h2{font-size:clamp(32px,4.4vw,48px)}.meta{color:var(--mut);margin:8px 0 16px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.sec{margin-top:40px}.sec h3{font-size:26px;font-weight:300;margin-bottom:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,30%) 3.2em;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rn b{display:inline-block;background:var(--c);color:#fff;font:500 14px Oswald,sans-serif;padding:1px 7px;border-radius:4px;margin-inline-end:8px}
+.rn small{display:block;color:var(--mut);font-size:14px;margin-top:3px}
+.rbar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.rbar i{display:block;height:100%;background:var(--c)}
+.rv{text-align:end;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rev{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:12px 16px;margin-bottom:10px}.rev.x{border-left-color:var(--bad)}
+.rev p{margin:4px 0}.rev .k{color:var(--mut);font-size:14px;font-weight:600}
+textarea#rep{width:100%;min-height:180px;font:14px/1.4 ui-monospace,monospace;margin-top:12px;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+</style>
+<section class="band"><div class="wrap" style="max-width:960px">
+  <div class="rtop"><div class="ring" id="ring"><div><span><b id="pct"></b><small id="frac"></small></span></div></div>
+  <div><h2 id="msg"></h2><p class="meta" id="meta"></p><div class="acts"><button class="btn pri" id="retry">Retry my mistakes</button><button class="btn" id="again">New test</button><button class="btn" id="copy">Copy report</button></div><textarea id="rep" hidden readonly></textarea></div></div>
+  <div class="sec"><h3>By grammar point, weakest first</h3><div id="rows"></div></div>
+  <div class="sec"><h3>Review your answers</h3><div class="seg" id="rf" style="width:max-content;margin-bottom:14px"><button data-f="x" aria-pressed="true">Mistakes</button><button data-f="all" aria-pressed="false">All</button></div><div id="revs"></div></div>
+</div></section>
+</main>
+
+<style>
+#dlg{position:fixed;inset:0;z-index:20;background:rgba(5,15,20,.55);display:grid;place-items:center;padding:16px}
+#dlg>div{background:var(--bg);border-radius:14px;padding:24px;max-width:420px;width:100%}#dlg p{font-size:19px;margin:0 0 18px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;z-index:30;max-width:90vw}
+</style>
+<div id="dlg" hidden><div><p id="dlgT"></p><div class="nav"><button class="btn" id="dlgNo">Cancel</button><button class="btn pri" id="dlgOk">OK</button></div></div></div>
+<div id="toast" hidden></div>
+
+<script>
+/* Question types:
+ m: [ "m", prompt, [correct, wrong, wrong], explanation ]
+ g: [ "g", prompt with ___, "answer|alternative", explanation ]
+ e: [ "e", sentence with *wrong* word(s), correction, explanation ]
+ o: [ "o", correct sentence, explanation ]
+ t: [ "t", original, start of answer, "answer|alternative", explanation ] */
+const P=[
+["a0a","A",0,"Had better","Had better + base verb (no 'to') gives strong advice or a warning. Negative: had better not.",[
+["m","You'd better ___ an umbrella. It's going to rain.",["take","to take","taking"],"After had better we use the base form, without 'to'."],
+["e","We had better *to* leave now or we'll miss the bus.","We had better leave now.","No 'to' after had better."],
+["t","It's a bad idea for you to be late again.","You'd better …","You'd better not be late again.|You had better not be late again.","The negative is had better not + base verb."]]],
+["a0b","A",0,"Recycling: prepositions, modifiers, inversion, conditionals","After negative adverbs (never, rarely, seldom) at the start, invert: Never have I… Second conditional: If + past, would + verb.",[
+["m","Never ___ such a beautiful sunset.",["have I seen","I have seen","I saw"],"After 'Never' at the start of a sentence, the auxiliary comes before the subject."],
+["m","If I ___ more time, I would learn to play the piano.",["had","have","would have"],"Second conditional: If + past simple, would + base verb."],
+["g","She's very interested ___ learning Chinese.","in","The adjective 'interested' takes the preposition 'in'."],
+["m","Rarely ___ late for class.",["is she","she is","she was"],"'Rarely' at the start causes inversion: Rarely is she…"]]],
+["a1a","A",1,"Auxiliary verbs: do, have, be","Be for progressive and passive forms, have for perfect forms, do for questions and negatives in simple tenses.",[
+["m","___ you finished your homework yet?",["Have","Did","Are"],"Present perfect (finished … yet) uses the auxiliary 'have'."],
+["m","Where ___ your brother work?",["does","is","has"],"Present simple questions with he/she/it use 'does'."],
+["e","She *don't* answer her phone after 10 p.m.","She doesn't answer her phone…","Third person singular takes 'doesn't'."],
+["g","The message ___ being sent right now.","is","Present progressive passive: is + being + past participle."]]],
+["a1b","A",1,"The comparative and superlative","Short adjectives: -er / the -est. Long adjectives: more / the most. Never 'more better'.",[
+["g","My new phone is ___ (light) than my old one.","lighter","One-syllable adjective: add -er."],
+["m","This is ___ app I have ever used.",["the most useful","more useful","the usefulest"],"Long adjective + superlative: the most useful."],
+["e","Video calls are *more* better than voice calls for meetings.","Video calls are better than…","'Better' is already comparative; don't add 'more'."],
+["t","No laptop in the shop is as cheap as this one.","This laptop is the …","This laptop is the cheapest in the shop.|This laptop is the cheapest laptop in the shop.|This laptop is the cheapest one in the shop.","'No … is as cheap as' means it is the cheapest."]]],
+["a1c","A",1,"Needs to be done; have/get something done","Need + to be + past participle (or need + -ing). Have/get + object + past participle when someone else does the job for you.",[
+["m","My screen is cracked. I need to ___.",["get it repaired","repair it by someone","have repaired it"],"get + object + past participle: someone else repairs it."],
+["g","The printer needs ___ (fix).","to be fixed|fixing","needs to be fixed = needs fixing (passive meaning)."],
+["t","A technician installed my new router.","I had my …","I had my new router installed.|I had my new router installed by a technician.","have + object + past participle."],
+["e","I'm going to have my hair *cutting* tomorrow.","…have my hair cut tomorrow.","Use the past participle after the object: have my hair cut."]]],
+["a1d","A",1,"Past participles as adjectives","-ed adjectives describe how a person feels; -ing adjectives describe what causes the feeling.",[
+["m","I was really ___ by the speed of the new computer.",["amazed","amazing","amaze"],"The person feels it: amazed."],
+["m","The lecture about online safety was very ___.",["interesting","interested","interest"],"The lecture causes the feeling: interesting."],
+["e","The boy was *confusing* by the instructions in the manual.","The boy was confused by…","He feels confusion: confused."],
+["g","My phone has a ___ (break) screen.","broken","Irregular past participle used as an adjective: broken."]]],
+["a2a","A",2,"The passive","be + past participle. Use it when the action matters more than who did it; add by + agent if needed.",[
+["g","The thief ___ (catch) by the police last night.","was caught","Past simple passive: was + caught."],
+["t","The police arrested two men.","Two men …","Two men were arrested by the police.|Two men were arrested.","The object becomes the subject: were arrested."],
+["m","The museum ___ every night by security guards.",["is guarded","guards","is guarding"],"Present simple passive: is guarded."],
+["e","The stolen car was *find* in a parking lot.","The stolen car was found…","Passive needs the past participle: found."]]],
+["a2b","A",2,"Past perfect and past perfect progressive","Past perfect (had + p.p.) for an action before another past action; past perfect progressive (had been + -ing) for its duration.",[
+["m","When the police arrived, the robbers ___.",["had already escaped","already escaped","have already escaped"],"The escape happened before the police arrived: past perfect."],
+["m","The witness was tired because she ___ questions for hours.",["had been answering","has been answering","had answered"],"Duration before a past moment: had been + -ing."],
+["g","By the time the trial started, the lawyer ___ (prepare) for six months.","had been preparing|had prepared","Something continued up to a past point: had been preparing."],
+["o","He had been waiting for an hour before the detective arrived.","had been + -ing for duration before a past event."]]],
+["a2c","A",2,"Simple past: be, regular and irregular verbs","was/were for be; -ed for regular verbs; learn irregular forms (break → broke, give → gave).",[
+["g","The judge ___ (give) him a fine.","gave","give → gave (irregular)."],
+["g","There ___ (be) three witnesses at the scene.","were","Plural subject: were."],
+["e","The burglar *breaked* the window and climbed in.","The burglar broke the window…","break → broke (irregular)."],
+["m","Where ___ you last night at 10 p.m.?",["were","was","did"],"'You' takes 'were'."]]],
+["a2d","A",2,"Used to and would","Used to for past habits and states; would only for repeated past actions, not states.",[
+["m","I ___ live near the police station.",["used to","would","use to"],"'Live' is a state, so use 'used to', not 'would'."],
+["e","When I was a child, I *would* have a bicycle.","I used to have a bicycle.","'Have' (possession) is a state: used to, not would."],
+["t","In the past he stole cars. He doesn't now.","He used to …","He used to steal cars.","used to + base verb for a past habit that has stopped."],
+["m","Every summer we ___ go fishing with my grandfather.",["would","are used to","use"],"Repeated past action: would (or used to)."]]],
+["a2e","A",2,"Past progressive tense","was/were + -ing for an action in progress when another action happened.",[
+["g","I ___ (walk) home when I saw the accident.","was walking","Action in progress: was walking."],
+["m","What ___ you doing when the alarm went off?",["were","did","was"],"Past progressive question: were you doing."],
+["o","They were watching TV when the thief broke in.","Long action (past progressive) interrupted by a short one (past simple)."]]],
+["a3a","A",3,"Adverbs of degree","very, extremely, quite, rather, too + adjective; adjective + enough.",[
+["m","The hotel room was ___ small for four people.",["too","enough","very much"],"too = more than is acceptable."],
+["o","The water wasn't warm enough for swimming.","'Enough' comes after the adjective."],
+["m","The flight was ___ long — almost 14 hours!",["extremely","a little","enough"],"Extremely makes the adjective much stronger."],
+["g","Is your suitcase light ___ to take on the plane?","enough","adjective + enough + to-infinitive."]]],
+["a3b","A",3,"Sentence adverbs","Words like fortunately, apparently, hopefully, obviously comment on the whole sentence.",[
+["m","___, our flight was delayed, so we missed the tour.",["Unfortunately","Hopefully","Luckily"],"A bad event: unfortunately."],
+["m","___, the hotel has a pool, but I haven't seen it yet.",["Apparently","Hopefully","Unfortunately"],"Apparently = people say so, but I'm not sure."],
+["g","___ (hope), the weather will be good tomorrow.","hopefully","Hope + -fully gives the sentence adverb 'hopefully'."]]],
+["a3c","A",3,"Future with be going to and will","Be going to for plans and evidence-based predictions; will for instant decisions, offers and opinions.",[
+["m","Look at those clouds! It ___ rain.",["is going to","will","would"],"Prediction from present evidence: be going to."],
+["m","A: The phone's ringing. B: I ___ answer it.",["'ll","'m going to","am"],"Decision at the moment of speaking: will."],
+["m","We've booked the tickets. We ___ visit Japan in May.",["are going to","will","would"],"An arranged plan: be going to."],
+["e","I think it *is* be a wonderful trip.","I think it will be a wonderful trip.","Opinion about the future with 'I think': will."]]],
+["a3d","A",3,"Information questions","Wh-word + auxiliary + subject + verb: Where did you go?",[
+["m","___ does the train leave?",["What time","How long","Which"],"Asking for a time: What time."],
+["g","___ did you stay in Paris? — For two weeks.","how long","Asking about duration: How long."],
+["o","Where did you go on your last vacation?","Wh-word + did + subject + base verb."],
+["m","___ suitcase is this? — It's mine.",["Whose","Who's","Who"],"Possession: Whose."]]],
+["a3e","A",3,"Present progressive","am/is/are + -ing for actions now or temporary situations; not for state verbs (want, know, like).",[
+["g","Listen! The tour guide ___ (explain) the history of the castle.","is explaining","Happening now: is explaining."],
+["m","We ___ at the Grand Hotel this week.",["are staying","stay","stays"],"Temporary situation: are staying."],
+["e","She is *wanting* a room with a sea view.","She wants a room with a sea view.","'Want' is a state verb: use the simple present."]]],
+["a4a","A",4,"Direct and indirect objects","verb + indirect object (person) + direct object (thing): She gave me the remote.",[
+["o","My uncle gave me a new TV.","verb + person + thing."],
+["m","Which sentence is correct?",["She showed me the program.","She showed to me the program.","She showed the program me."],"Person directly after the verb without 'to', or thing + to + person."],
+["t","He sent an email to his boss.","He sent his boss …","He sent his boss an email.","Move the person before the thing and drop 'to'."]]],
+["a4b","A",4,"To and for before indirect objects","to with give, send, lend, show, explain; for with buy, make, cook, get.",[
+["g","Can you buy a ticket ___ me?","for","buy something for someone."],
+["g","I lent my laptop ___ Sara.","to","lend something to someone."],
+["m","He cooked a special dinner ___ his parents.",["for","to","at"],"cook something for someone."],
+["e","Please explain *me* the rules of the show.","Please explain the rules to me.","'Explain' needs 'to' before the person."]]],
+["a4c","A",4,"Articles","a/an for one of many (first mention); the for something specific or unique; no article for general plurals and many fixed phrases (watch TV).",[
+["m","I watched ___ interesting documentary last night.",["an","a","the"],"First mention + vowel sound: an."],
+["g","___ sun was shining over the stadium.","the","Unique things: the sun."],
+["m","My brother wants to be ___ engineer.",["an","the","(no article)"],"Jobs take a/an."],
+["e","I usually watch *the* TV in the evening.","I usually watch TV…","'Watch TV' has no article."]]],
+["a4d","A",4,"Adjective clauses and relative pronouns","who for people, which for things, that for both, whose for possession, where for places.",[
+["m","That's the presenter ___ show won an award.",["whose","who","which"],"Possession: whose show."],
+["g","This is the studio ___ they film the news.","where|in which","Place: where."],
+["t","I like the show. It starts at 8 p.m.","I like the show …","I like the show which starts at 8 p.m.|I like the show that starts at 8 p.m.","Join with which/that."]]],
+["a4e","A",4,"Relative pronouns as subjects and objects","When the relative pronoun is the object of the clause, you can leave it out: The film (that) I saw…",[
+["m","In which sentence can the relative pronoun be left out?",["The film that I saw was great.","The man who called you is here.","The show which won is funny."],"'That' is the object of 'saw' (I saw the film), so it can go."],
+["m","The actor ___ I met yesterday was very friendly.",["who","which","whose"],"People: who (or that)."],
+["e","The festival *who* we went to was amazing.","The festival which/that we went to…","Things take which or that."]]],
+["a5a","A",5,"Subjunctive","After insist, suggest, recommend, demand and It's essential/important that…, use the base form for every subject.",[
+["m","The manager insisted that he ___ on time.",["be","is","was"],"Subjunctive: base form 'be'."],
+["g","I suggest that she ___ (apply) for the job.","apply|should apply","Base form, no -s: apply."],
+["e","It is essential that every employee *wears* a badge.","…that every employee wear a badge.","Subjunctive: no -s."]]],
+["a5b","A",5,"I'd like you / I want you + infinitive","want/would like + object + to-infinitive. Not 'want that…'.",[
+["m","I'd like you ___ this report by Friday.",["to finish","finish","finishing"],"would like + object + to-infinitive."],
+["e","My boss wants *that* I work on Saturday.","My boss wants me to work on Saturday.","want + object + to-infinitive."],
+["t","'Please call the client,' the manager said to me.","The manager wanted me …","The manager wanted me to call the client.","want + me + to + verb."],
+["o","I want you to help me with this project.","want + object + to-infinitive."]]],
+["a5c","A",5,"Tag questions","Positive sentence → negative tag; negative sentence → positive tag. Use the same auxiliary.",[
+["g","You work in a bank, ___?","don't you","Simple present positive → don't you?"],
+["g","She hasn't signed the contract, ___?","has she","Negative sentence → positive tag with 'has'."],
+["m","Let's take a break, ___?",["shall we","will we","don't we"],"Let's … → shall we?"],
+["m","I'm late, ___?",["aren't I","am not I","isn't it"],"I am → aren't I?"],
+["e","He can speak French, *can* he?","…can't he?","Positive sentence needs a negative tag."]]],
+["a6a","A",6,"Gerunds after verbs","enjoy, avoid, mind, finish, consider, keep, suggest + -ing.",[
+["g","We should avoid ___ (use) plastic bags.","using","avoid + -ing."],
+["m","Do you mind ___ off the lights when you leave?",["turning","to turn","turn"],"mind + -ing."],
+["e","She enjoys *to* ride her bike to work.","She enjoys riding her bike…","enjoy + -ing."]]],
+["a6b","A",6,"Infinitives after verbs","decide, hope, plan, promise, refuse, agree + to-infinitive.",[
+["g","They decided ___ (recycle) all their paper.","to recycle","decide + to-infinitive."],
+["m","The city plans ___ more trees.",["to plant","planting","plant"],"plan + to-infinitive."],
+["t","'I won't use the car this week,' he said.","He promised …","He promised not to use the car this week.|He promised that he wouldn't use the car this week.|He promised he wouldn't use the car this week.","promise (not) + to-infinitive."]]],
+["a6c","A",6,"Simple present vs. present progressive","Simple present for habits and facts; present progressive for now and temporary actions.",[
+["m","My family ___ glass bottles every week.",["recycles","is recycling","recycle"],"Habit: simple present."],
+["m","Be quiet! I ___ a documentary about climate change.",["'m watching","watch","watches"],"Happening now: present progressive."],
+["g","Look! Those people ___ (pick) up litter on the beach.","are picking","'Look!' signals now."],
+["e","Water *is* *boiling* at 100°C.","Water boils at 100°C.","Scientific fact: simple present."]]],
+["a6d","A",6,"Conditional sentences with present and future forms","Zero: If + present, present (facts). First: If + present, will + verb (real future). Never 'will' in the if-clause.",[
+["m","If you heat ice, it ___.",["melts","will melted","melted"],"General fact: zero conditional."],
+["m","If we don't protect the forests, many animals ___.",["will disappear","would disappeared","disappeared"],"Real future result: will + verb."],
+["g","Unless we ___ (reduce) pollution, the air will get worse.","reduce","Present simple after unless."],
+["e","If it *will* rain tomorrow, we will cancel the beach clean-up.","If it rains tomorrow…","No 'will' in the if-clause."],
+["t","Use less energy and you'll save money.","If you …","If you use less energy, you'll save money.","First conditional."]]],
+["b0a","B",0,"Deduction: must be, can't be, must have, can't have","must = I'm sure it's true; can't = I'm sure it's not true. Past: must have / can't have + past participle.",[
+["m","He's been working all day. He ___ be tired.",["must","can't","mustn't"],"Logical conclusion that it's true: must."],
+["m","That ___ be Tom at the door. He's in London today.",["can't","must","mustn't"],"Sure it's impossible: can't."],
+["g","The lights are off. They ___ have gone to bed.","must","Past deduction: must have + past participle."],
+["m","She didn't answer. She ___ be sleeping.",["must","can't have","must have"],"must be + -ing for something happening now."],
+["t","I'm sure she didn't see us.","She can't …","She can't have seen us.","can't have + past participle."]]],
+["b1a","B",1,"Other, others and another","another + singular noun; other + plural noun; others = other people/things (no noun); the other = the last one of two.",[
+["m","Can I have ___ cup of tea?",["another","other","others"],"One more: another + singular."],
+["g","Some dogs help blind people; ___ help the police.","others","Pronoun without a noun: others."],
+["m","I have two cats. One is black and ___ is white.",["the other","another","other"],"The second of two: the other."],
+["e","Dolphins help each *others* in the wild.","Dolphins help each other…","The phrase is 'each other'."]]],
+["b1b","B",1,"Emphatic do","do/does/did + base verb in a positive sentence adds emphasis.",[
+["m","I ___ enjoy visiting museums — I go every month!",["do","am","does"],"Emphatic do with 'I'."],
+["t","She likes modern art. (Make it emphatic.)","She does …","She does like modern art.","does + base verb."],
+["e","He did *visited* the gallery last week.","He did visit the gallery…","After emphatic did, use the base form."]]],
+["b1c","B",1,"Simple present vs. present progressive","Simple present for routines and timetables; present progressive for now and temporary situations. State verbs (know, like) stay simple.",[
+["m","The museum ___ at 9 a.m. every day.",["opens","is opening","open"],"Timetable/routine: simple present."],
+["g","This week, the gallery ___ (show) paintings by local artists.","is showing","Temporary: present progressive."],
+["e","I *am* *knowing* the guide very well.","I know the guide very well.","'Know' is a state verb."]]],
+["b1d","B",1,"Gradable and non-gradable adjectives","very/quite + gradable (good, big, cold); absolutely/completely + non-gradable (fantastic, enormous, freezing).",[
+["m","The painting was absolutely ___.",["fantastic","good","nice"],"absolutely + non-gradable (extreme) adjective."],
+["m","The exhibition was very ___.",["interesting","enormous","freezing"],"very + gradable adjective."],
+["e","The statue was *very* enormous.","The statue was absolutely enormous.","'Enormous' is non-gradable: absolutely, not very."],
+["g","It was ___ freezing in the museum.","absolutely|completely|totally|really|utterly","Non-gradable adjective: absolutely freezing."]]],
+["b2a","B",2,"Used to versus be used to","used to + base verb = past habit; be used to + -ing/noun = be familiar with.",[
+["m","I'm used to ___ in front of cameras.",["speaking","speak","spoke"],"be used to + -ing."],
+["m","She ___ live in a small house before she became famous.",["used to","was used to","is used to"],"Past state: used to + base verb."],
+["e","Famous people are used to *sign* autographs.","…are used to signing autographs.","be used to + -ing."],
+["t","Living in the spotlight isn't strange for him anymore.","He is used to …","He is used to living in the spotlight.","be used to + -ing."]]],
+["b2b","B",2,"Would for repeated past action vs. used to","Both work for repeated past actions; only used to works for past states (be, have, live).",[
+["m","When she was young, she ___ have long hair.",["used to","would","was used to"],"Past state: used to."],
+["m","Every Saturday, my grandfather ___ take me to the market.",["would","is used to","was used to"],"Repeated action: would."],
+["e","Einstein *would* be a clerk in a patent office.","Einstein used to be a clerk…","'Be' is a state: used to."]]],
+["b2c","B",2,"Was/Were going to (future in the past)","was/were going to + verb for a past plan that often didn't happen.",[
+["m","I ___ call you, but my phone died.",["was going to","am going to","will"],"Past plan that didn't happen."],
+["t","We planned to visit the museum, but it was closed.","We were going …","We were going to visit the museum, but it was closed.","were going to + verb."],
+["g","They ___ start a company, but they changed their plans.","were going to","Future in the past."]]],
+["b2d","B",2,"Present perfect simple tense","have/has + past participle for experience and results up to now (ever, never, already, yet, so far).",[
+["g","She ___ (win) three Olympic medals so far.","has won","'So far' = up to now: present perfect."],
+["m","___ you ever ___ a famous person?",["Have … met","Did … meet","Have … meet"],"Experience question: Have you ever met…?"],
+["o","He has already written two books.","has + already + past participle."]]],
+["b2e","B",2,"Past simple vs. present perfect","Past simple for finished times (in 2010, last week); present perfect for unfinished time or no time stated.",[
+["m","Shakespeare ___ 37 plays.",["wrote","has written","have written"],"He is dead; finished period: past simple."],
+["m","I ___ him since 2015.",["have known","knew","know"],"'Since' + unfinished time: present perfect."],
+["e","I *have* *seen* that film last week.","I saw that film last week.","'Last week' is a finished time: past simple."],
+["g","She ___ (become) famous in 2010.","became","Specific past date: past simple."]]],
+["b3a","B",3,"Future perfect","will have + past participle for something completed before a future time (by 2100, by then).",[
+["g","By 2100, scientists ___ (find) a cure for many diseases.","will have found","by + future time: will have found."],
+["m","By the time you arrive, we ___ dinner.",["will have finished","will finish","have finished"],"Completed before a future moment."],
+["o","By next year I will have saved enough money.","will have + past participle."]]],
+["b3b","B",3,"Future perfect progressive","will have been + -ing for duration up to a future time.",[
+["m","By June, I ___ here for ten years.",["will have been working","will work","am working"],"Duration up to a future point."],
+["g","In 2030, people ___ (use) smartphones for over 20 years.","will have been using|will have used","Duration to a future time: will have been using."]]],
+["b3c","B",3,"The future with dependent time clauses","After when, as soon as, before, after, until use the present (not will), even for the future.",[
+["m","When robots ___ our homes, we will have more free time.",["clean","will clean","would clean"],"Present simple after 'when'."],
+["e","I'll call you as soon as I *will* arrive.","…as soon as I arrive.","No 'will' after 'as soon as'."],
+["t","First I'll finish university. Then I'll look for a job.","After I …","After I finish university, I'll look for a job.|After I've finished university, I'll look for a job.|After I have finished university, I'll look for a job.","Present (or present perfect) in the time clause."]]],
+["b3d","B",3,"Simple present: be and information questions","Wh- + be + subject; Wh- + do/does + subject + verb.",[
+["m","Where ___ the nearest space center?",["is","does","are"],"Singular subject with be: is."],
+["g","How far ___ the moon from Earth?","is","Question with be: How far is…"],
+["o","What does an astronaut eat in space?","Wh- + does + subject + base verb."]]],
+["b3e","B",3,"Simple past: be and be born","was/were; we always say 'was/were born', never just 'born'.",[
+["m","When ___ Alexander Graham Bell born?",["was","did","is"],"was + born."],
+["e","Thomas Edison *born* in 1847.","Thomas Edison was born in 1847.","'Born' needs was/were."],
+["g","The first computers ___ (be) very large.","were","Plural: were."]]],
+["b3f","B",3,"Regular and irregular verbs in the past","Regular verbs add -ed; irregular verbs change form (fly → flew, bring → brought).",[
+["g","The Wright brothers ___ (fly) the first airplane in 1903.","flew","fly → flew."],
+["g","Marconi ___ (invent) the radio.","invented","Regular: invented."],
+["e","Neil Armstrong *flied* to the moon in 1969.","…flew to the moon…","fly → flew."],
+["m","The astronauts ___ back rocks from the moon.",["brought","bringed","brang"],"bring → brought."]]],
+["b4a","B",4,"Both…and, not only…but also, either…or, neither…nor","both…and (two things true), either…or (one of two), neither…nor (not one, not the other), not only…but also (adds emphasis).",[
+["m","___ my brother nor my sister likes documentaries.",["Neither","Either","Both"],"neither … nor."],
+["m","You can watch ___ the news or a film.",["either","neither","both"],"either … or."],
+["t","The film was funny. It was also exciting.","The film was not only …","The film was not only funny but also exciting.","not only … but also."],
+["e","Both my father *or* my mother watch the news.","Both my father and my mother…","both … and."]]],
+["b4b","B",4,"Independent clauses with and, but, or, so, yet","and adds, but/yet contrast, or gives a choice or warning, so gives a result.",[
+["m","The documentary was long, ___ it was never boring.",["yet","so","or"],"Contrast: yet."],
+["m","It was raining, ___ we stayed at home and watched TV.",["so","but","or"],"Result: so."],
+["g","Hurry up, ___ we'll miss the start of the show.","or","Warning: or (= otherwise)."]]],
+["b4c","B",4,"Comparatives and superlatives","Use than with comparatives, the with superlatives; irregular: far → farther/further.",[
+["m","Jupiter is ___ planet in our solar system.",["the largest","the larger","largest"],"Superlative: the largest."],
+["g","Mars is ___ (far) from the Sun than Earth.","farther|further","far → farther/further."],
+["t","Venus is hotter than all the other planets.","Venus is the …","Venus is the hottest planet.|Venus is the hottest planet in the solar system.|Venus is the hottest of all the planets.|Venus is the hottest planet of all.","Superlative: the hottest."],
+["e","This is the *most* funniest show on TV.","This is the funniest show…","Don't use most with -est."]]],
+["b4d","B",4,"I'd rather / I'd prefer","I'd rather + base verb (than…); I'd prefer + to-infinitive.",[
+["m","I'd rather ___ a comedy tonight.",["watch","to watch","watching"],"would rather + base verb."],
+["m","I'd prefer ___ at home.",["to stay","stay","staying"],"would prefer + to-infinitive."],
+["e","I'd rather *to* read a book than watch TV.","I'd rather read a book…","No 'to' after would rather."],
+["t","I prefer documentaries to cartoons.","I'd rather watch …","I'd rather watch documentaries than cartoons.","would rather + verb + than."]]],
+["b5a","B",5,"Adverb clauses","Clauses with although, while, as soon as, when show contrast or time; use a comma when the clause comes first.",[
+["m","___ the ad was expensive, it didn't sell many products.",["Although","Because","Since"],"Contrast: although."],
+["o","As soon as I saw the ad, I wanted to buy the phone.","Adverb clause first, then a comma."],
+["g","I bought the shoes ___ they were on sale.","because|since|as","Reason clause."]]],
+["b5b","B",5,"Because, because of, since and now that","because/since + clause; because of + noun; now that = because something has recently become true.",[
+["m","The product sold well ___ its clever advertising.",["because of","because","now that"],"because of + noun phrase."],
+["m","___ I have a job, I can buy my own clothes.",["Now that","Because of","Unless"],"A new situation: now that."],
+["e","People bought the drink *because* the famous singer in the ad.","…because of the famous singer…","Noun phrase follows: because of."]]],
+["b5c","B",5,"(In order) to and so (that)","(in order) to + verb; so (that) + clause, often with can/could.",[
+["m","She saved money ___ she could buy a new laptop.",["so that","in order to","because of"],"so that + clause."],
+["t","He went to the mall because he wanted to buy a gift.","He went to the mall to …","He went to the mall to buy a gift.","Purpose: to + verb."],
+["g","Companies use celebrities in ads ___ attract young people.","to|in order to|so as to","Purpose + verb: (in order) to."]]],
+["b5d","B",5,"Conditionals with when, if, even if, in case, only if, unless","in case = as a precaution; unless = if not; even if = it doesn't matter; only if = on one condition.",[
+["m","Take some cash ___ the shop doesn't accept cards.",["in case","unless","even if"],"Precaution: in case."],
+["m","I won't buy it ___ it's on sale.",["unless","in case","even if"],"unless = if it isn't."],
+["m","I wouldn't buy that phone ___ it were free!",["even if","only if","in case"],"It makes no difference: even if."],
+["g","You can return the item ___ you have the receipt.","only if|if","On one condition: only if."]]],
+["b5e","B",5,"Where, wherever and everywhere","where = the place; wherever = any place; everywhere = all places.",[
+["m","You can see ads for this drink ___ — on TV, buses and phones.",["everywhere","wherever","where"],"All places: everywhere."],
+["g","Sit ___ you like.","wherever","Any place: wherever."],
+["m","This is the shop ___ I bought my sunglasses.",["where","wherever","everywhere"],"The place: where."]]],
+["b6a","B",6,"Verbs + infinitive or gerund with different meanings","remember/forget + -ing = a past memory; + to = a duty. stop + -ing = quit; stop + to = pause in order to.",[
+["m","He stopped ___ to his friend. (He paused so he could talk.)",["to talk","talking","talk"],"stop + to = stop in order to."],
+["m","I remember ___ the door, so I know it's locked.",["locking","to lock","lock"],"Memory of a past action: remember + -ing."],
+["m","Please remember ___ the lights before you leave.",["to turn off","turning off","turn off"],"A task to do: remember + to."],
+["e","I'll never forget *to* meet my favorite singer last year.","I'll never forget meeting…","Past memory: forget + -ing."]]],
+["b6b","B",6,"Passive forms of infinitives and gerunds","to be + past participle; being + past participle.",[
+["g","Most children like ___ (praise) by their parents.","to be praised|being praised","Passive infinitive or gerund."],
+["m","She hates ___ what to do.",["being told","telling","to tell"],"Someone tells her: being told."],
+["m","The report needs ___ by Friday.",["to be finished","to finish","being finish"],"Passive infinitive."]]],
+["b6c","B",6,"Auxiliary verbs after but and and","Avoid repetition with an auxiliary: so do I, neither is he, but she can.",[
+["m","My sister loves football, and so ___ I.",["do","am","does"],"Present simple → do."],
+["g","He can't cook, but his wife ___.","can","Same auxiliary: can."],
+["m","I'm not good at chess, and neither ___ my brother.",["is","does","has"],"be → is."],
+["e","She has finished the project, but I *don't*.","…but I haven't.","Present perfect → have."]]],
+["b6d","B",6,"Present perfect progressive vs. present perfect simple","Progressive for duration and activity (for, since, all day); simple for results and amounts (so far, three times, already).",[
+["m","I ___ for this exam since 8 o'clock.",["have been studying","study","am studying"],"Duration since a time: present perfect progressive."],
+["m","She ___ three chapters so far.",["has read","has been reading","reads"],"A counted result: present perfect simple."],
+["g","They ___ (play) tennis for two hours and they're tired.","have been playing","Activity with duration: have been playing."],
+["e","He has been *knowing* her for years.","He has known her for years.","'Know' is a state verb: present perfect simple."]]],
+["b6e","B",6,"Adjectives + preposition + gerund","good at, interested in, tired of, afraid of, excited about + -ing.",[
+["g","She's good ___ solving puzzles.","at","good at + -ing."],
+["g","He's interested ___ learning to cook.","in","interested in + -ing."],
+["m","I'm tired ___ waiting for the bus.",["of","from","at"],"tired of + -ing."],
+["e","Are you excited about *go* to the festival?","…excited about going…","After a preposition: -ing."]]]
+];
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UNITS={A:[["Connect","2–5"],["Connected by Technology","6–19"],["Crime Doesn't Pay","20–33"],["Far and Away","34–47"],["TV Around the World","54–67"],["Working 9 to 5","68–81"],["Going Green","82–95"]],
+B:[["Connect","2–5"],["Two Is Better Than One","6–19"],["Influential People","20–33"],["What Will They Think of Next?","34–47"],["The World of TV","54–67"],["Do You Really Need It?","68–81"],["The Gender Divide","82–95"]]};
+const BK={A:'Blue',B:'Green'};
+const PTS=P.map(([id,b,u,name,tip,qs])=>({id,b,u,name,tip,qs}));
+const byId=Object.fromEntries(PTS.map(p=>[p.id,p]));
+const TL={m:'Choose the correct answer',g:'Complete the sentence',e:'Tap the word that is wrong',o:'Tap the words to build the sentence',t:'Rewrite the sentence'};
+let store={hist:{},set:{}};
+try{store=Object.assign(store,JSON.parse(localStorage.getItem('gq.v1')||'{}'))}catch(e){}
+const save=()=>{try{store.sel=[...sel];store.set=set;localStorage.setItem('gq.v1',JSON.stringify(store))}catch(e){}};
+const sel=new Set(store.sel||PTS.map(p=>p.id));
+const set=Object.assign({n:20,mode:'practice',mins:20,name:''},store.set);
+let quiz=null,timer=0,rf='x';
+
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2400)};
+function ask(msg,ok,cb){$('#dlgT').textContent=msg;$('#dlgOk').textContent=ok;$('#dlg').hidden=false;$('#dlgOk').onclick=()=>{$('#dlg').hidden=true;cb()};$('#dlgNo').onclick=()=>$('#dlg').hidden=true;$('#dlgOk').focus()}
+let cls=null;const GR={A:'Grade 11',B:'Grade 12'};
+function route(force){
+  const h=typeof force==='string'?force:location.hash.slice(1);cls=h==='grade-11'?'A':h==='grade-12'?'B':null;
+  clearInterval(timer);quiz=null;
+  if(!cls){show('pick');return}
+  document.querySelectorAll('#map .bk').forEach(el=>el.hidden=!el.classList.contains(cls));
+  $('#map .books').classList.add('one');
+  document.querySelectorAll('#picks [data-q=A],#picks [data-q=B],#picks [data-q=all]').forEach(b=>b.hidden=true);
+  $('#clsBar').className='cls '+cls;$('#clsName').textContent=GR[cls];document.querySelectorAll('#map .bk h2').forEach(x=>x.hidden=true);
+  PTS.forEach(p=>{if(p.b!==cls)sel.delete(p.id)});
+  if(!PTS.some(p=>p.b===cls&&sel.has(p.id)))PTS.forEach(p=>{if(p.b===cls)sel.add(p.id)});
+  renderMap();show('setup');
+}
+window.addEventListener('hashchange',route);
+document.querySelectorAll('.grade').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g;try{if(location.hash!=='#'+g)location.hash=g}catch(e){}route(g)}));
+function show(v){['pick','setup','quiz','res'].forEach(k=>$('#'+k).hidden=k!==v);window.scrollTo(0,0)}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const alts=s=>s.split('|');
+const norm=s=>String(s||'').toLowerCase().replace(/[’‘`]/g,"'").replace(/won't/g,'will not').replace(/can't|cannot/g,'can not').replace(/n't/g,' not').replace(/'ll/g,' will').replace(/'m/g,' am').replace(/'re/g,' are').replace(/'ve/g,' have').replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();
+const split=s=>{const m=s.match(/^(.*?)([.?!])$/);return{w:(m?m[1]:s).split(' '),end:m?m[2]:''}};
+const mast=id=>{const h=store.hist[id];if(!h||!h[1])return'';const r=h[0]/h[1];return r>=.8?'hi':r>=.5?'md':'lo'};
+
+/* ---------- setup ---------- */
+function renderMap(){
+  ['A','B'].forEach(b=>{
+    $('#book'+b).innerHTML=UNITS[b].map(([t,pg],u)=>{
+      const ps=PTS.filter(p=>p.b===b&&p.u===u),on=ps.filter(p=>sel.has(p.id)).length;
+      return `<div class="unit ${on===ps.length?'full':on?'part':''}"><button class="uh" data-b="${b}" data-u="${u}" aria-pressed="${on===ps.length}"><span class="num">${u||'C'}</span><span class="ut">${esc(t)}<small>Pages ${pg}</small></span><span class="uc">${on}/${ps.length}</span></button><div class="chips">${ps.map(p=>`<button class="chip${sel.has(p.id)?' on':''}" data-id="${p.id}" aria-pressed="${sel.has(p.id)}"><i class="dot ${mast(p.id)}"></i>${esc(p.name)}</button>`).join('')}</div></div>`}).join('');
+  });
+  const ps=PTS.filter(p=>sel.has(p.id)),nq=ps.reduce((a,p)=>a+p.qs.length,0);
+  $('#count').textContent=`${ps.length} grammar point${ps.length===1?'':'s'} · ${nq} questions available`;
+  $('#start').disabled=!ps.length;
+  $('#start').textContent=ps.length?`Start ${set.n?Math.min(set.n,nq):nq} questions`:'Pick a grammar point';
+}
+function renderCtrls(){
+  $('#name').value=set.name;$('#nq').value=String(set.n);$('#mins').value=String(set.mins);
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===set.mode));
+  $('#minsL').hidden=set.mode!=='exam';
+}
+$('#map').addEventListener('click',e=>{
+  const u=e.target.closest('.uh'),c=e.target.closest('.chip');
+  if(u){const ps=PTS.filter(p=>p.b===u.dataset.b&&p.u===+u.dataset.u);const all=ps.every(p=>sel.has(p.id));ps.forEach(p=>all?sel.delete(p.id):sel.add(p.id))}
+  else if(c){sel.has(c.dataset.id)?sel.delete(c.dataset.id):sel.add(c.dataset.id)}else return;
+  save();renderMap();
+});
+$('#picks').addEventListener('click',e=>{
+  const q=e.target.dataset.q;if(!q)return;
+  if(q==='weak'){const w=PTS.filter(p=>{const h=store.hist[p.id];return(!cls||p.b===cls)&&h&&h[1]&&h[0]/h[1]<.7});if(!w.length){toast('No weak points yet: take a test first.');return}sel.clear();w.forEach(p=>sel.add(p.id))}
+  else{sel.clear();if(q!=='none')PTS.forEach(p=>{if((q==='all'||p.b===q)&&(!cls||p.b===cls))sel.add(p.id)})}
+  save();renderMap();
+});
+$('#name').addEventListener('input',e=>{set.name=e.target.value;save()});
+$('#nq').addEventListener('change',e=>{set.n=+e.target.value;save();renderMap()});
+$('#mins').addEventListener('change',e=>{set.mins=+e.target.value;save()});
+$('#mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;set.mode=m;save();renderCtrls()});
+$('#start').addEventListener('click',()=>build(pick()));
+
+function pick(){
+  const pools=shuffle(PTS.filter(p=>sel.has(p.id))).map(p=>shuffle(p.qs.map((_,i)=>({p:p.id,qi:i}))));
+  const total=pools.reduce((a,x)=>a+x.length,0),n=set.n?Math.min(set.n,total):total,out=[];
+  for(let k=0;out.length<n;k++){const pool=pools[k%pools.length];if(pool.length)out.push(pool.pop())}
+  return shuffle(out);
+}
+function mk({p,qi}){
+  const q=byId[p].qs[qi],it={p,qi,q,a:null,chk:false,ok:false};
+  if(q[0]==='m')it.ord=shuffle(q[2]);
+  if(q[0]==='o'){const{w}=split(q[1]);let o;do{o=shuffle(w.map((_,i)=>i))}while(w.length>2&&o.every((v,i)=>v===i));it.ord=o;it.a=[]}
+  return it;
+}
+function build(list){
+  quiz={items:list.map(mk),i:0,t0:Date.now(),mode:set.mode,end:set.mode==='exam'&&set.mins?Date.now()+set.mins*60000:0,done:false};
+  show('quiz');renderQ();clearInterval(timer);timer=setInterval(tick,1000);tick();
+}
+
+/* ---------- quiz ---------- */
+const hasAns=it=>it.a!==null&&it.a!==''&&!(Array.isArray(it.a)&&!it.a.length);
+function grade(it){const q=it.q,a=it.a;if(!hasAns(it))return false;
+  switch(q[0]){
+    case'm':return a===q[2][0];
+    case'g':return alts(q[2]).some(x=>norm(x)===norm(a));
+    case't':return alts(q[3]).some(x=>norm(x)===norm(a));
+    case'e':return q[1].split(' ')[a].includes('*');
+    case'o':{const{w}=split(q[1]);return a.map(i=>w[i]).join(' ')===w.join(' ')}
+  }}
+const expl=q=>({m:q[3],g:q[3],e:q[3],o:q[2],t:q[4]})[q[0]];
+const right=q=>({m:()=>q[2][0],g:()=>alts(q[2])[0],e:()=>q[2],o:()=>q[1],t:()=>alts(q[3])[0]})[q[0]]();
+function yours(it){if(!hasAns(it))return'(no answer)';const q=it.q;
+  if(q[0]==='e')return q[1].split(' ')[it.a].replace(/\*/g,'');
+  if(q[0]==='o'){const{w}=split(q[1]);return it.a.map(i=>w[i]).join(' ')}
+  return it.a}
+function prompt(it){const q=it.q;
+  if(q[0]==='e')return q[1].replace(/\*/g,'');
+  if(q[0]==='o'){const{w}=split(q[1]);return'Build: '+it.ord.map(i=>w[i]).join(' / ')}
+  if(q[0]==='t')return q[1]+' → '+q[2];
+  return q[1]}
+const fb=it=>{const p=byId[it.p];return it.ok?`<div class="fb ok"><b>Correct.</b> ${esc(expl(it.q))}</div>`:`<div class="fb no"><b>${it.skipped?'Skipped.':'Not quite.'}</b> Answer: <em>${esc(right(it.q))}</em><br>${esc(expl(it.q))}<p class="rule">Rule: ${esc(p.tip)}</p></div>`};
+const answered=()=>quiz.items.filter(it=>quiz.mode==='practice'?it.chk:hasAns(it)).length;
+
+function renderQ(){
+  const it=quiz.items[quiz.i],p=byId[it.p],q=it.q,n=quiz.items.length,lock=it.chk,ex=quiz.mode==='exam';
+  const pl=$('#qpill');pl.className='pill '+p.b;pl.innerHTML=`<b>${p.u?'Unit '+p.u:'Connect'}</b><span>${esc(UNITS[p.b][p.u][0])}</span>`;
+  $('#qn').textContent=`Question ${quiz.i+1} of ${n}`;
+  $('#bar').style.width=answered()/n*100+'%';
+  let b='';
+  if(q[0]==='m'){
+    b=`<p class="qt">${esc(q[1]).replace(/___/g,'<span class="gap">&nbsp;</span>')}</p><div class="opts">${it.ord.map((o,i)=>`<button class="opt${it.a===o?' sel':''}${lock&&o===q[2][0]?' right':''}${lock&&it.a===o&&o!==q[2][0]?' wrong':''}" data-o="${esc(o)}" ${lock?'disabled':''}><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div>`;
+  }else if(q[0]==='g'){
+    const [x,y]=esc(q[1]).split('___');
+    b=`<p class="qt">${x}<input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" value="${esc(it.a||'')}" ${lock?'disabled':''}>${y||''}</p>`;
+  }else if(q[0]==='e'){
+    b=`<div class="toks">${q[1].split(' ').map((w,i)=>{const bad=w.includes('*');return`<button class="tok${it.a===i?' sel':''}${lock&&bad?' right':''}${lock&&it.a===i&&!bad?' wrong':''}" data-i="${i}" ${lock?'disabled':''}>${esc(w.replace(/\*/g,''))}</button>`}).join('')}</div>`;
+  }else if(q[0]==='o'){
+    const{w,end}=split(q[1]);
+    b=`<div class="line">${it.a.map((wi,k)=>`<button class="w" data-k="${k}" ${lock?'disabled':''}>${esc(w[wi])}</button>`).join('')}<span class="endp">${end}</span></div><div class="bank">${it.ord.map(wi=>`<button class="w${it.a.includes(wi)?' used':''}" data-w="${wi}" ${lock?'disabled':''}>${esc(w[wi])}</button>`).join('')}</div>`;
+  }else{
+    b=`<p class="orig">${esc(q[1])}</p><label class="lbl" for="ans">Start with: <b>${esc(q[2])}</b></label><input id="ans" class="tin" autocomplete="off" spellcheck="false" value="${esc(it.a||'')}" ${lock?'disabled':''}>`;
+  }
+  $('#card').className='card '+p.b;
+  $('#card').innerHTML=`<div class="ch"><small>${esc(TL[q[0]])}</small><h3>${esc(p.name)}</h3></div><div class="cb">${b}${lock&&!ex?fb(it):''}</div>`;
+  const last=quiz.i===n-1;
+  if(!ex){
+    $('#nav').innerHTML=lock?`<button class="btn pri" id="primary">${last?'See results':'Next →'}</button>`:`<button class="btn" id="skip">Skip</button>${q[0]==='o'?'<button class="btn" id="clr">Clear</button>':''}<button class="btn pri" id="primary">Check</button>`;
+    $('#pal').innerHTML='';
+  }else{
+    $('#nav').innerHTML=`${q[0]==='o'?'<button class="btn" id="clr">Clear</button>':''}<button class="btn" id="prev" ${quiz.i?'':'disabled'}>← Back</button><button class="btn pri" id="primary">${last?'Finish test':'Next →'}</button>`;
+    $('#pal').innerHTML=quiz.items.map((x,i)=>`<button data-j="${i}" class="${hasAns(x)?'has':''}${i===quiz.i?' cur':''}" aria-label="Question ${i+1}">${i+1}</button>`).join('')+`<button class="btn" id="fin" style="width:auto;padding:0 14px">Finish</button>`;
+  }
+  const inp=$('#ans');if(inp&&!lock&&matchMedia('(pointer:fine)').matches)inp.focus();
+}
+function tick(){
+  if(!quiz||quiz.done)return;const c=$('#clock');
+  if(quiz.end){const s=Math.max(0,Math.round((quiz.end-Date.now())/1000));c.textContent=`${s/60|0}:${String(s%60).padStart(2,'0')} left`;c.classList.toggle('late',s<60);if(!s){toast('Time is up.');finish()}}
+  else{const s=Math.round((Date.now()-quiz.t0)/1000);c.textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`;c.classList.remove('late')}
+}
+function check(){
+  const it=quiz.items[quiz.i];
+  if(!hasAns(it)){toast('Answer first, or press Skip.');return}
+  it.chk=true;it.ok=grade(it);renderQ();$('#primary')?.focus();
+}
+function go(j){quiz.i=Math.max(0,Math.min(quiz.items.length-1,j));renderQ()}
+$('#card').addEventListener('click',e=>{
+  const it=quiz.items[quiz.i];if(it.chk)return;const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.o!==undefined)it.a=t.dataset.o;
+  else if(t.dataset.i!==undefined)it.a=+t.dataset.i;
+  else if(t.dataset.w!==undefined){const wi=+t.dataset.w;if(!it.a.includes(wi))it.a.push(wi)}
+  else if(t.dataset.k!==undefined)it.a.splice(+t.dataset.k,1);
+  else return;
+  renderQ();
+});
+$('#card').addEventListener('input',e=>{if(e.target.id==='ans'){quiz.items[quiz.i].a=e.target.value;if(quiz.mode==='exam')$('#bar').style.width=answered()/quiz.items.length*100+'%'}});
+$('#nav').addEventListener('click',e=>{
+  const id=e.target.id,it=quiz.items[quiz.i],last=quiz.i===quiz.items.length-1;
+  if(id==='clr'){it.a=[];renderQ()}
+  else if(id==='skip'){it.chk=true;it.ok=false;it.skipped=true;renderQ();$('#primary').focus()}
+  else if(id==='prev')go(quiz.i-1);
+  else if(id==='primary'){
+    if(quiz.mode==='practice'){if(!it.chk)check();else if(last)finish();else go(quiz.i+1)}
+    else if(last)askFinish();else go(quiz.i+1);
+  }
+});
+$('#pal').addEventListener('click',e=>{if(e.target.id==='fin')askFinish();else if(e.target.dataset.j)go(+e.target.dataset.j)});
+function askFinish(){const u=quiz.items.filter(x=>!hasAns(x)).length;ask(u?`Finish the test? ${u} question${u>1?'s are':' is'} still unanswered.`:'Finish the test and see your results?','Finish',finish)}
+$('#quit').addEventListener('click',()=>ask('Leave this test? Your answers will be lost.','Leave',()=>{clearInterval(timer);quiz=null;renderMap();show('setup')}));
+document.addEventListener('keydown',e=>{
+  if(!$('#dlg').hidden||!quiz||quiz.done||$('#quiz').hidden)return;
+  const it=quiz.items[quiz.i];
+  if(it.q[0]==='m'&&!it.chk&&/^[1-4]$/.test(e.key)&&e.target.tagName!=='INPUT'){const o=it.ord[+e.key-1];if(o!==undefined){it.a=o;renderQ()}}
+  if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.target===document.body)){e.preventDefault();$('#primary')?.click()}
+});
+
+/* ---------- results ---------- */
+function finish(){
+  if(!quiz||quiz.done)return;quiz.done=true;clearInterval(timer);
+  quiz.secs=Math.round((Date.now()-quiz.t0)/1000);
+  quiz.items.forEach(it=>{if(!it.chk){it.ok=grade(it);it.chk=true}const h=store.hist[it.p]||[0,0];store.hist[it.p]=[h[0]+(it.ok?1:0),h[1]+1]});
+  save();rf='x';renderRes();show('res');
+}
+function groups(){const g={};quiz.items.forEach(it=>{(g[it.p]=g[it.p]||[0,0]);g[it.p][0]+=it.ok?1:0;g[it.p][1]++});return Object.entries(g).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])}
+function renderRes(){
+  const n=quiz.items.length,r=quiz.items.filter(x=>x.ok).length,pc=Math.round(r/n*100);
+  $('#ring').style.setProperty('--p',pc);$('#ring').style.setProperty('--c1',pc>=75?'var(--ok)':pc>=50?'var(--gold)':'var(--bad)');
+  $('#pct').textContent=pc+'%';$('#frac').textContent=` ${r} of ${n} correct`;
+  $('#msg').textContent=pc>=90?'Excellent work':pc>=75?'Strong result':pc>=50?'Good progress — review the weak points below':'Keep practising — start with the points below';
+  const m=quiz.secs;
+  $('#meta').textContent=[set.name.trim()||null,cls?GR[cls]:null,new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}),`${m/60|0} min ${m%60} s`,quiz.mode==='exam'?'Exam mode':'Practice mode'].filter(Boolean).join(' · ');
+  $('#rows').innerHTML=groups().map(([id,[a,t]])=>{const p=byId[id];return`<div class="row ${p.b}"><span class="rn"><b>${p.u?'Unit '+p.u:'Connect'}</b>${esc(p.name)}${a<t?`<small>${esc(p.tip)}</small>`:''}</span><span class="rbar"><i style="width:${a/t*100}%"></i></span><span class="rv">${a}/${t}</span></div>`}).join('');
+  $('#retry').disabled=r===n;$('#rep').hidden=true;renderRev();
+}
+function renderRev(){
+  document.querySelectorAll('#rf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===rf));
+  const list=quiz.items.map((it,i)=>[it,i]).filter(([it])=>rf==='all'||!it.ok);
+  $('#revs').innerHTML=list.length?list.map(([it,i])=>{const p=byId[it.p];return`<div class="rev${it.ok?'':' x'}"><p class="k">${i+1}. ${p.u?'Unit '+p.u:'Connect'} · ${esc(p.name)}</p><p>${esc(prompt(it))}</p><p><span class="k">Your answer:</span> ${esc(yours(it))}${it.ok?'':` &nbsp;<span class="k">Correct:</span> <b>${esc(right(it.q))}</b>`}</p><p class="k">${esc(expl(it.q))}</p></div>`}).join(''):'<p>No mistakes to review. Well done!</p>';
+}
+$('#rf').addEventListener('click',e=>{if(e.target.dataset.f){rf=e.target.dataset.f;renderRev()}});
+$('#retry').addEventListener('click',()=>build(shuffle(quiz.items.filter(x=>!x.ok).map(x=>({p:x.p,qi:x.qi})))));
+$('#again').addEventListener('click',()=>{renderMap();show('setup')});
+$('#copy').addEventListener('click',()=>{
+  const n=quiz.items.length,r=quiz.items.filter(x=>x.ok).length;
+  const txt=`Grammar check — ${set.name.trim()||'Student'}\n${$('#meta').textContent}\nScore: ${r}/${n} (${Math.round(r/n*100)}%)\n\nBy grammar point:\n`+groups().map(([id,[a,t]])=>{const p=byId[id];return`- ${p.u?'Unit '+p.u:'Connect'}: ${p.name} — ${a}/${t}`}).join('\n');
+  const fall=()=>{const t=$('#rep');t.value=txt;t.hidden=false;t.select();toast('Select and copy the report below.')};
+  try{navigator.clipboard.writeText(txt).then(()=>toast('Report copied.'),fall)}catch(e){fall()}
+});
+
+renderCtrls();route();
+}
+</script>
+</body>
+</html>
