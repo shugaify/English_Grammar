@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم المعلم</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical control panel for a teacher on a phone or laptop.
+   IDEA: the two class cards from the student page, turned into settings cards.
+   PICTURE: Grade 11 (blue) and Grade 12 (green) cards with big switches and steppers.
+   COLOUR and TYPE: navy header, book blue and green, gold save bar; Noto Kufi Arabic headings, Noto Sans Arabic text.
+   LAYOUT: header, login card or two cards side by side, sticky save bar. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7f9,#0c1316);--card:light-dark(#ffffff,#131e23);--ink:light-dark(#0f1d24,#e6eff2);--mut:light-dark(#52646c,#97a9b1);--line:light-dark(#d3e0e6,#26363d);
+--blue:light-dark(#0a9fdc,#38b5ea);--blueS:light-dark(#e3f4fb,#0f3142);--green:light-dark(#358a5e,#5cb889);--greenS:light-dark(#e3f1e8,#123222);--gold:#e8b11c;--ok:light-dark(#1f8a4c,#4cc77e);--bad:light-dark(#d23c32,#ff7a6f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Arabic",system-ui,sans-serif}
+h1,h2,h3{font-family:"Noto Kufi Arabic",sans-serif;margin:0;line-height:1.3}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.A{--c:var(--blue);--cs:var(--blueS)}.B{--c:var(--green);--cs:var(--greenS)}
+.btn{min-height:44px;padding:8px 20px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#0f2a36;color:#fff;text-align:center;padding:24px 16px 20px;border-bottom:6px solid;border-image:linear-gradient(90deg,var(--blue) 0 50%,var(--green) 50% 100%) 1}
+.top h1{font-size:clamp(24px,4vw,32px)}.top p{margin:6px 0 0;font-size:14px;opacity:.9}
+.out{margin-top:10px;background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:4px 14px;font-size:14px;min-height:34px}
+</style>
+<header class="top">
+  <h1>لوحة تحكم المعلم</h1>
+  <p>اختبار القواعد Grammar check · إعداد: د. عثمان بن محمد الشقيفي</p>
+  <button class="out" id="logout" hidden>تسجيل الخروج</button>
+</header>
+
+<style>
+.login{max-width:380px;margin:48px auto;padding:28px 24px;background:var(--card);border-radius:16px;box-shadow:0 14px 34px -24px rgba(0,30,50,.6);text-align:center}
+.login h2{font-size:22px;margin-bottom:6px}.login p{color:var(--mut);margin:0 0 18px;font-size:15px}
+.login input{width:100%;min-height:52px;font-size:24px;letter-spacing:.3em;text-align:center;border:2px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:12px}
+.login .btn{width:100%}.err{color:var(--bad);font-weight:700;min-height:1.6em;margin-top:10px}
+</style>
+<section class="login" id="login">
+  <h2>الدخول</h2>
+  <p>أدخل الرقم السري للمعلم</p>
+  <form id="lf"><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" aria-label="الرقم السري"><button class="btn pri" type="submit" id="lb">دخول</button></form>
+  <div class="err" id="lerr"></div>
+</section>
+
+<style>
+.panel{max-width:1100px;margin:0 auto;padding:22px 16px 110px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 14px 34px -26px rgba(0,30,50,.6);border-top:6px solid var(--c)}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:var(--cs);flex-wrap:wrap}
+.ch h2{font-size:22px}
+.sw{display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px;font-weight:700}
+.sw i{position:relative;width:56px;height:32px;border-radius:99px;background:var(--line);transition:background .2s}
+.sw i::after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw[aria-pressed=true] i{background:var(--ok)}.sw[aria-pressed=true] i::after{transform:translateX(-24px)}
+.sw span{min-width:4.5em;text-align:start}.sw[aria-pressed=true] span{color:var(--ok)}.sw[aria-pressed=false] span{color:var(--bad)}
+.cb{padding:6px 18px 20px}
+.row{padding:14px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.lab{font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.lab small{font-weight:400;color:var(--mut);font-size:14px}
+.step{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step button{width:48px;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:24px;font-weight:700;line-height:1}
+.step input{width:90px;height:48px;text-align:center;font-size:22px;font-weight:700;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.step .unit{color:var(--mut)}
+.chk{display:inline-flex;align-items:center;gap:8px;margin-inline-start:8px;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--c)}
+.seg{display:flex;border:2px solid var(--line);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{min-height:46px;padding:6px 22px;border:0;background:var(--bg);font-weight:700}.seg button[aria-pressed=true]{background:var(--c);color:#fff}
+.hint{font-size:14px;color:var(--mut);margin-top:6px}
+.units{display:grid;gap:8px}
+.ub{display:flex;align-items:center;gap:10px;text-align:start;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.ub b{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--line);color:var(--mut);font-family:"Noto Kufi Arabic",sans-serif}
+.ub span{flex:1;direction:ltr;text-align:right;font-size:15px}.ub small{color:var(--mut);font-size:13px;white-space:nowrap}
+.ub[aria-pressed=true]{border-color:var(--c);background:var(--cs)}.ub[aria-pressed=true] b{background:var(--c);color:#fff}
+.quick{display:flex;gap:8px;margin-bottom:8px}.quick button{min-height:36px;padding:2px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:14px}
+.sum{margin:14px 18px 0;padding:10px 14px;border-radius:10px;background:var(--bg);font-size:15px}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.links a{color:var(--ink);font-weight:700}
+</style>
+<main class="panel" id="panel" hidden>
+  <div class="grid" id="grid"></div>
+  <div class="links">
+    <a href="https://docs.google.com/spreadsheets/d/1YesqCfktOAZtU3W-4ZHEdz4S1PbS1WRBlyrzv0Hq4IM/edit" target="_blank" rel="noopener">فتح جدول نتائج الطلاب</a>
+    <a href="./#grade-11" target="_blank" rel="noopener">صفحة اختبار الصف 11</a>
+    <a href="./#grade-12" target="_blank" rel="noopener">صفحة اختبار الصف 12</a>
+  </div>
+</main>
+
+<style>
+.bar{position:fixed;inset-inline:0;bottom:0;z-index:5;background:#0f2a36;color:#fff;padding:12px 16px}
+.bar .in{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bar .btn{background:var(--gold);border-color:var(--gold);color:#111;font-size:18px;padding-inline:30px}
+#st{font-weight:600}#st.ok{color:#7ee2a5}#st.bad{color:#ff9d94}#st.dirty{color:#ffd66b}
+</style>
+<div class="bar" id="bar" hidden><div class="in"><span id="st"></span><button class="btn" id="save">حفظ الإعدادات</button></div></div>
+
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbxsWMkWK-DKClqPBFNqA__t7s2SY4qss8cgP8PJf_VSgAKFw9nDiv7a484rGUK6mtQ9_Q/exec';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const G={A:{key:'Grade 11',name:'الصف الحادي عشر',units:["Connect","Connected by Technology","Crime Doesn't Pay","Far and Away","TV Around the World","Working 9 to 5","Going Green"],cnt:[7,16,19,18,17,12,15]},
+B:{key:'Grade 12',name:'الصف الثاني عشر',units:["Connect","Two Is Better Than One","Influential People","What Will They Think of Next?","The World of TV","Do You Really Need It?","The Gender Divide"],cnt:[5,14,17,18,15,16,19]}};
+const DEF=()=>({open:false,n:20,mins:20,mode:'exam',units:[0,1,2,3,4,5,6]});
+let pin='',S={},dirty=false;
+try{pin=localStorage.getItem('gq.pin')||''}catch(e){}
+
+async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+const status=(t,c)=>{const s=$('#st');s.textContent=t;s.className=c||''};
+const avail=b=>S[G[b].key].units.reduce((a,u)=>a+G[b].cnt[u],0);
+const fmtMins=m=>m?`${m} دقيقة`:'بدون وقت';
+
+function render(){
+  $('#grid').innerHTML=['A','B'].map(b=>{
+    const g=G[b],v=S[g.key],max=avail(b),all=!v.n,n=all?max:Math.min(v.n,max);
+    return `<section class="card ${b}" data-b="${b}">
+      <div class="ch"><h2>${g.name}</h2><button class="sw" data-act="open" aria-pressed="${v.open}"><i></i><span>${v.open?'مفتوح للطلاب':'مغلق'}</span></button></div>
+      <div class="cb">
+        <div class="row"><div class="lab">عدد الأسئلة <small>المتاح في الوحدات المختارة: ${max}</small></div>
+          <div class="step"><button data-act="n+" aria-label="زيادة">+</button><input data-act="n" type="number" inputmode="numeric" min="1" max="${max}" value="${n}" ${all?'disabled':''} aria-label="عدد الأسئلة"><button data-act="n-" aria-label="إنقاص">−</button>
+          <label class="chk"><input type="checkbox" data-act="all" ${all?'checked':''}>كل الأسئلة</label></div></div>
+        <div class="row"><div class="lab">مدة الاختبار <small>0 = بدون وقت</small></div>
+          <div class="step"><button data-act="m+" aria-label="زيادة">+</button><input data-act="mins" type="number" inputmode="numeric" min="0" max="180" value="${v.mins}" aria-label="المدة بالدقائق"><button data-act="m-" aria-label="إنقاص">−</button><span class="unit">دقيقة</span></div>
+          <div class="hint">ينتهي الاختبار تلقائيًا عند انتهاء الوقت وتُرسل النتيجة.</div></div>
+        <div class="row"><div class="lab">طريقة الاختبار</div>
+          <div class="seg"><button data-act="mode" data-v="exam" aria-pressed="${v.mode==='exam'}">اختبار</button><button data-act="mode" data-v="practice" aria-pressed="${v.mode==='practice'}">تدريب</button></div>
+          <div class="hint">${v.mode==='exam'?'اختبار: لا يرى الطالب التصحيح إلا في النهاية، ويتنقل بين الأسئلة.':'تدريب: يرى الطالب التصحيح والشرح بعد كل سؤال.'}</div></div>
+        <div class="row"><div class="lab">الوحدات المشمولة</div>
+          <div class="quick"><button data-act="ua">الكل</button><button data-act="un">لا شيء</button></div>
+          <div class="units">${g.units.map((t,u)=>`<button class="ub" data-act="u" data-u="${u}" aria-pressed="${v.units.includes(u)}"><b>${u||'C'}</b><span>${esc(t)}</span><small>${g.cnt[u]} سؤال</small></button>`).join('')}</div></div>
+      </div>
+      <div class="sum">${v.open?'✓ الطلاب يرون':'✗ الاختبار مغلق. عند فتحه سيرى الطلاب'}: ${all?'كل الأسئلة ('+max+')':n+' سؤالًا'} · ${fmtMins(v.mins)} · ${v.mode==='exam'?'وضع الاختبار':'وضع التدريب'}</div>
+    </section>`}).join('');
+}
+function touch(){dirty=true;status('لديك تغييرات غير محفوظة','dirty');render()}
+
+$('#grid').addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t||t.tagName==='INPUT'&&t.type!=='checkbox')return;
+  const b=t.closest('.card').dataset.b,v=S[G[b].key],max=avail(b),a=t.dataset.act;
+  if(a==='open')v.open=!v.open;
+  else if(a==='n+')v.n=Math.min(max,(v.n||max)+5);
+  else if(a==='n-')v.n=Math.max(1,(v.n||max)-5);
+  else if(a==='all')v.n=t.checked?0:Math.min(20,max);
+  else if(a==='m+')v.mins=Math.min(180,v.mins+5);
+  else if(a==='m-')v.mins=Math.max(0,v.mins-5);
+  else if(a==='mode')v.mode=t.dataset.v;
+  else if(a==='u'){const u=+t.dataset.u;v.units=v.units.includes(u)?v.units.filter(x=>x!==u):[...v.units,u].sort();if(!v.units.length){v.units=[u];return}}
+  else if(a==='ua')v.units=[0,1,2,3,4,5,6];
+  else if(a==='un')v.units=[0];
+  else return;
+  touch();
+});
+$('#grid').addEventListener('change',e=>{
+  const t=e.target;if(t.type!=='number')return;
+  const b=t.closest('.card').dataset.b,v=S[G[b].key];
+  if(t.dataset.act==='n')v.n=Math.max(1,Math.min(avail(b),Math.round(+t.value)||1));
+  if(t.dataset.act==='mins')v.mins=Math.max(0,Math.min(180,Math.round(+t.value)||0));
+  touch();
+});
+
+async function enter(){
+  $('#lerr').textContent='';$('#lb').disabled=true;$('#lb').textContent='جارٍ التحقق…';
+  try{
+    const r=await api({action:'login',pin});
+    if(!r.ok){$('#lerr').textContent='الرقم السري غير صحيح';try{localStorage.removeItem('gq.pin')}catch(e){};return}
+    try{localStorage.setItem('gq.pin',pin)}catch(e){}
+    const j=await (await fetch(API+'?action=settings',{cache:'no-store'})).json();
+    const cur=j.settings||{};
+    S={};['A','B'].forEach(b=>{S[G[b].key]=Object.assign(DEF(),cur[G[b].key]||{})});
+    $('#login').hidden=true;$('#panel').hidden=false;$('#bar').hidden=false;$('#logout').hidden=false;
+    render();status(Object.keys(cur).length?'هذه الإعدادات الحالية':'لم تُحفظ إعدادات بعد: الطلاب يختارون بأنفسهم حتى تحفظ','');
+  }catch(e){$('#lerr').textContent='تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'}
+  finally{$('#lb').disabled=false;$('#lb').textContent='دخول'}
+}
+$('#lf').addEventListener('submit',e=>{e.preventDefault();pin=$('#pin').value.trim();if(pin)enter()});
+$('#logout').addEventListener('click',()=>{try{localStorage.removeItem('gq.pin')}catch(e){}location.reload()});
+$('#save').addEventListener('click',async()=>{
+  $('#save').disabled=true;status('جارٍ الحفظ…','');
+  try{
+    const r=await api({action:'saveSettings',pin,settings:S});
+    if(!r.ok)throw new Error(r.error);
+    ['A','B'].forEach(b=>{S[G[b].key]=Object.assign(DEF(),r.settings[G[b].key]||{})});
+    dirty=false;render();
+    status('✓ تم الحفظ الساعة '+new Date().toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'})+'. يطبَّق على الطلاب عند فتحهم الصفحة.','ok');
+  }catch(e){status('لم يتم الحفظ. تحقق من الإنترنت وحاول مرة أخرى.','bad')}
+  finally{$('#save').disabled=false}
+});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+if(pin){$('#pin').value=pin;enter()}
+}
+</script>
+</body>
+</html>

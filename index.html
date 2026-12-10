@@ -92,15 +92,19 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .go .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .go .btn{background:var(--gold);color:#111;border-color:var(--gold);font-size:18px;padding-inline:28px}
 .note{font-size:13px;color:var(--mut);margin-top:18px}
+.rules{margin:14px 0 0;font-weight:700;font-size:16px;background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:10px 14px;width:max-content;max-width:100%}
+.locked .uh,.locked .chip{pointer-events:none}.locked .unit:not(.full):not(.part){display:none}.locked .key,.locked .note{display:none}
+.closed{text-align:center;min-height:50vh;display:grid;place-items:center}.closed h2{font-size:32px;margin-bottom:8px}.closed p{color:var(--mut);margin:0 0 18px}
 </style>
 <section class="band setbar"><div class="wrap">
   <div class="cls" id="clsBar"><b id="clsName"></b><a href="#choose">Change class</a></div>
   <div class="ctrls">
     <label>Student name<input id="name" autocomplete="off" placeholder="Your full name" required></label>
-    <label>Questions<select id="nq"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option><option value="0">All selected</option></select></label>
-    <label>Mode<div class="seg" id="mode"><button data-m="practice">Practice</button><button data-m="exam">Exam</button></div></label>
+    <label id="nqL">Questions<select id="nq"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option><option value="0">All selected</option></select></label>
+    <label id="modeL">Mode<div class="seg" id="mode"><button data-m="practice">Practice</button><button data-m="exam">Exam</button></div></label>
     <label id="minsL">Time limit<select id="mins"><option value="0">No limit</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label>
   </div>
+  <p class="rules" id="rules" hidden></p>
   <div class="picks" id="picks"><button data-q="A" class="pa">Whole Blue book</button><button data-q="B" class="pb">Whole Green book</button><button data-q="all">Both books</button><button data-q="weak">My weak points</button><button data-q="none">Clear</button></div>
 </div></section>
 <section class="band" id="map"><div class="wrap">
@@ -111,7 +115,8 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
   <p class="key">Tap a unit to select all its grammar, or tap single points. Dots show your last results on this device: <span><i class="dot hi"></i>80%+</span><span><i class="dot md"></i>50–79%</span><span><i class="dot lo"></i>under 50%</span><span><i class="dot"></i>not tried</span></p>
   <p class="note">Questions are original practice items written to match each grammar point in the books' scope and sequence; they are not copied from the books.</p>
 </div></section>
-<div class="go"><div class="wrap"><span id="count"></span><button class="btn" id="start">Start</button></div></div>
+<section class="band closed" id="closed" hidden><div class="wrap"><h2>The test is not open yet</h2><p>Your teacher will open it soon. Try again in a moment.</p><button class="btn pri" id="reload">Check again</button></div></section>
+<div class="go" id="go"><div class="wrap"><span id="count"></span><button class="btn" id="ctlRetry" hidden>Try again</button><button class="btn" id="start">Start</button></div></div>
 </main>
 
 <main id="quiz" hidden>
@@ -498,8 +503,37 @@ function route(force){
   $('#clsBar').className='cls '+cls;$('#clsName').textContent=GR[cls];document.querySelectorAll('#map .bk h2').forEach(x=>x.hidden=true);
   PTS.forEach(p=>{if(p.b!==cls)sel.delete(p.id)});
   if(!PTS.some(p=>p.b===cls&&sel.has(p.id)))PTS.forEach(p=>{if(p.b===cls)sel.add(p.id)});
-  renderMap();show('setup');
+  renderMap();show('setup');loadCtl();
 }
+let ctl=null,ctlState='';
+async function loadCtl(){
+  if(!SHEET_URL||!cls)return;
+  const want=cls;ctl=null;ctlState='load';applyCtl();
+  try{
+    const j=await (await fetch(SHEET_URL+'?action=settings',{cache:'no-store'})).json();
+    if(cls!==want)return;
+    ctl=(j.settings||{})[GR[cls]]||null;ctlState='ok';
+  }catch(e){if(cls!==want)return;ctlState='err'}
+  applyCtl();
+}
+function applyCtl(){
+  const on=!!ctl,busy=ctlState==='load',err=ctlState==='err',closed=on&&!ctl.open;
+  ['#nqL','#modeL','#picks'].forEach(s=>$(s).hidden=on);
+  $('#minsL').hidden=on||set.mode!=='exam';
+  $('#map').classList.toggle('locked',on);
+  $('#closed').hidden=!closed;$('#map').hidden=closed;$('#go').hidden=closed;$('.ctrls').hidden=closed;
+  $('#ctlRetry').hidden=!err;
+  if(on){
+    sel.clear();PTS.forEach(p=>{if(p.b===cls&&ctl.units.includes(p.u))sel.add(p.id)});
+    set.n=ctl.n;set.mode=ctl.mode;set.mins=ctl.mins;
+    $('#rules').textContent=`Set by your teacher: ${ctl.n?ctl.n+' questions':'all questions'} · ${ctl.mins?ctl.mins+' minutes':'no time limit'} · ${ctl.mode==='exam'?'Exam':'Practice'} mode`;
+  }
+  $('#rules').hidden=!on;
+  renderMap();
+  if(busy||err){$('#start').disabled=true;$('#count').textContent=busy?'Loading your test…':'Could not load the test. Check your internet.'}
+}
+$('#ctlRetry').addEventListener('click',loadCtl);
+$('#reload').addEventListener('click',loadCtl);
 window.addEventListener('hashchange',route);
 document.querySelectorAll('.grade').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.g;try{if(location.hash!=='#'+g)location.hash=g}catch(e){}route(g)}));
 function show(v){['pick','setup','quiz','res'].forEach(k=>$('#'+k).hidden=k!==v);window.scrollTo(0,0)}
@@ -527,6 +561,7 @@ function renderCtrls(){
   $('#minsL').hidden=set.mode!=='exam';
 }
 $('#map').addEventListener('click',e=>{
+  if(ctl)return;
   const u=e.target.closest('.uh'),c=e.target.closest('.chip');
   if(u){const ps=PTS.filter(p=>p.b===u.dataset.b&&p.u===+u.dataset.u);const all=ps.every(p=>sel.has(p.id));ps.forEach(p=>all?sel.delete(p.id):sel.add(p.id))}
   else if(c){sel.has(c.dataset.id)?sel.delete(c.dataset.id):sel.add(c.dataset.id)}else return;
@@ -557,7 +592,7 @@ function mk({p,qi}){
   return it;
 }
 function build(list,retry){
-  quiz={retry:!!retry,items:list.map(mk),i:0,t0:Date.now(),mode:set.mode,end:set.mode==='exam'&&set.mins?Date.now()+set.mins*60000:0,done:false};
+  quiz={retry:!!retry,items:list.map(mk),i:0,t0:Date.now(),mode:set.mode,end:(set.mode==='exam'||ctl)&&set.mins?Date.now()+set.mins*60000:0,done:false};
   show('quiz');renderQ();clearInterval(timer);timer=setInterval(tick,1000);tick();
 }
 
@@ -705,7 +740,7 @@ async function sendQueue(){
   if(!$('#res').hidden||st.textContent)msg('✓ Your result was sent to your teacher.','ok',false);
   sending=false;
 }
-$('#again').addEventListener('click',()=>{renderMap();show('setup')});
+$('#again').addEventListener('click',()=>{renderMap();show('setup');loadCtl()});
 $('#copy').addEventListener('click',()=>{
   const n=quiz.items.length,r=quiz.items.filter(x=>x.ok).length;
   const txt=`Grammar check — ${set.name.trim()||'Student'}\n${$('#meta').textContent}\nScore: ${r}/${n} (${Math.round(r/n*100)}%)\n\nBy grammar point:\n`+groups().map(([id,[a,t]])=>{const p=byId[id];return`- ${p.u?'Unit '+p.u:'Connect'}: ${p.name} — ${a}/${t}`}).join('\n');
