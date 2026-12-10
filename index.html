@@ -96,7 +96,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 <section class="band setbar"><div class="wrap">
   <div class="cls" id="clsBar"><b id="clsName"></b><a href="#choose">Change class</a></div>
   <div class="ctrls">
-    <label>Student name<input id="name" autocomplete="off" placeholder="Optional"></label>
+    <label>Student name<input id="name" autocomplete="off" placeholder="Your full name" required></label>
     <label>Questions<select id="nq"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50">50</option><option value="0">All selected</option></select></label>
     <label>Mode<div class="seg" id="mode"><button data-m="practice">Practice</button><button data-m="exam">Exam</button></div></label>
     <label id="minsL">Time limit<select id="mins"><option value="0">No limit</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label>
@@ -169,11 +169,13 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .rv{text-align:end;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rev{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:12px 16px;margin-bottom:10px}.rev.x{border-left-color:var(--bad)}
 .rev p{margin:4px 0}.rev .k{color:var(--mut);font-size:14px;font-weight:600}
+
+.sent{font-weight:700;margin:-6px 0 14px}.sent.ok{color:var(--ok)}.sent.bad{color:var(--bad)}.sent.wait{color:var(--mut)}
 textarea#rep{width:100%;min-height:180px;font:14px/1.4 ui-monospace,monospace;margin-top:12px;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 </style>
 <section class="band"><div class="wrap" style="max-width:960px">
   <div class="rtop"><div class="ring" id="ring"><div><span><b id="pct"></b><small id="frac"></small></span></div></div>
-  <div><h2 id="msg"></h2><p class="meta" id="meta"></p><div class="acts"><button class="btn pri" id="retry">Retry my mistakes</button><button class="btn" id="again">New test</button><button class="btn" id="copy">Copy report</button></div><textarea id="rep" hidden readonly></textarea></div></div>
+  <div><h2 id="msg"></h2><p class="meta" id="meta"></p><p class="sent" id="sent" hidden></p><button class="btn" id="resend" hidden style="margin-bottom:12px">Send again</button><div class="acts"><button class="btn pri" id="retry">Retry my mistakes</button><button class="btn" id="again">New test</button><button class="btn" id="copy">Copy report</button></div><textarea id="rep" hidden readonly></textarea></div></div>
   <div class="sec"><h3>By grammar point, weakest first</h3><div id="rows"></div></div>
   <div class="sec"><h3>Review your answers</h3><div class="seg" id="rf" style="width:max-content;margin-bottom:14px"><button data-f="x" aria-pressed="true">Mistakes</button><button data-f="all" aria-pressed="false">All</button></div><div id="revs"></div></div>
 </div></section>
@@ -480,6 +482,8 @@ const save=()=>{try{store.sel=[...sel];store.set=set;localStorage.setItem('gq.v1
 const sel=new Set(store.sel||PTS.map(p=>p.id));
 const set=Object.assign({n:20,mode:'practice',mins:20,name:''},store.set);
 let quiz=null,timer=0,rf='x';
+/* Paste the Google Apps Script web app URL here (ends with /exec). Empty = results stay on the student's device. */
+const SHEET_URL='https://script.google.com/macros/s/AKfycbxsWMkWK-DKClqPBFNqA__t7s2SY4qss8cgP8PJf_VSgAKFw9nDiv7a484rGUK6mtQ9_Q/exec';
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2400)};
 function ask(msg,ok,cb){$('#dlgT').textContent=msg;$('#dlgOk').textContent=ok;$('#dlg').hidden=false;$('#dlgOk').onclick=()=>{$('#dlg').hidden=true;cb()};$('#dlgNo').onclick=()=>$('#dlg').hidden=true;$('#dlgOk').focus()}
@@ -538,7 +542,7 @@ $('#name').addEventListener('input',e=>{set.name=e.target.value;save()});
 $('#nq').addEventListener('change',e=>{set.n=+e.target.value;save();renderMap()});
 $('#mins').addEventListener('change',e=>{set.mins=+e.target.value;save()});
 $('#mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;set.mode=m;save();renderCtrls()});
-$('#start').addEventListener('click',()=>build(pick()));
+$('#start').addEventListener('click',()=>{if(!set.name.trim()){toast('Write your full name first.');$('#name').focus();return}build(pick())});
 
 function pick(){
   const pools=shuffle(PTS.filter(p=>sel.has(p.id))).map(p=>shuffle(p.qs.map((_,i)=>({p:p.id,qi:i}))));
@@ -552,8 +556,8 @@ function mk({p,qi}){
   if(q[0]==='o'){const{w}=split(q[1]);let o;do{o=shuffle(w.map((_,i)=>i))}while(w.length>2&&o.every((v,i)=>v===i));it.ord=o;it.a=[]}
   return it;
 }
-function build(list){
-  quiz={items:list.map(mk),i:0,t0:Date.now(),mode:set.mode,end:set.mode==='exam'&&set.mins?Date.now()+set.mins*60000:0,done:false};
+function build(list,retry){
+  quiz={retry:!!retry,items:list.map(mk),i:0,t0:Date.now(),mode:set.mode,end:set.mode==='exam'&&set.mins?Date.now()+set.mins*60000:0,done:false};
   show('quiz');renderQ();clearInterval(timer);timer=setInterval(tick,1000);tick();
 }
 
@@ -658,7 +662,8 @@ function finish(){
   if(!quiz||quiz.done)return;quiz.done=true;clearInterval(timer);
   quiz.secs=Math.round((Date.now()-quiz.t0)/1000);
   quiz.items.forEach(it=>{if(!it.chk){it.ok=grade(it);it.chk=true}const h=store.hist[it.p]||[0,0];store.hist[it.p]=[h[0]+(it.ok?1:0),h[1]+1]});
-  save();rf='x';renderRes();show('res');
+  if(SHEET_URL){(store.outbox=store.outbox||[]).push(payload())}
+  save();rf='x';renderRes();show('res');sendQueue();
 }
 function groups(){const g={};quiz.items.forEach(it=>{(g[it.p]=g[it.p]||[0,0]);g[it.p][0]+=it.ok?1:0;g[it.p][1]++});return Object.entries(g).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])}
 function renderRes(){
@@ -669,7 +674,7 @@ function renderRes(){
   const m=quiz.secs;
   $('#meta').textContent=[set.name.trim()||null,cls?GR[cls]:null,new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}),`${m/60|0} min ${m%60} s`,quiz.mode==='exam'?'Exam mode':'Practice mode'].filter(Boolean).join(' · ');
   $('#rows').innerHTML=groups().map(([id,[a,t]])=>{const p=byId[id];return`<div class="row ${p.b}"><span class="rn"><b>${p.u?'Unit '+p.u:'Connect'}</b>${esc(p.name)}${a<t?`<small>${esc(p.tip)}</small>`:''}</span><span class="rbar"><i style="width:${a/t*100}%"></i></span><span class="rv">${a}/${t}</span></div>`}).join('');
-  $('#retry').disabled=r===n;$('#rep').hidden=true;renderRev();
+  $('#retry').disabled=r===n;$('#rep').hidden=true;$('#sent').hidden=true;$('#sent').textContent='';$('#resend').hidden=true;renderRev();
 }
 function renderRev(){
   document.querySelectorAll('#rf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===rf));
@@ -677,7 +682,29 @@ function renderRev(){
   $('#revs').innerHTML=list.length?list.map(([it,i])=>{const p=byId[it.p];return`<div class="rev${it.ok?'':' x'}"><p class="k">${i+1}. ${p.u?'Unit '+p.u:'Connect'} · ${esc(p.name)}</p><p>${esc(prompt(it))}</p><p><span class="k">Your answer:</span> ${esc(yours(it))}${it.ok?'':` &nbsp;<span class="k">Correct:</span> <b>${esc(right(it.q))}</b>`}</p><p class="k">${esc(expl(it.q))}</p></div>`}).join(''):'<p>No mistakes to review. Well done!</p>';
 }
 $('#rf').addEventListener('click',e=>{if(e.target.dataset.f){rf=e.target.dataset.f;renderRev()}});
-$('#retry').addEventListener('click',()=>build(shuffle(quiz.items.filter(x=>!x.ok).map(x=>({p:x.p,qi:x.qi})))));
+$('#retry').addEventListener('click',()=>build(shuffle(quiz.items.filter(x=>!x.ok).map(x=>({p:x.p,qi:x.qi}))),true));
+$('#resend').addEventListener('click',sendQueue);
+function payload(){
+  const n=quiz.items.length,r=quiz.items.filter(x=>x.ok).length,g=groups(),ul=p=>p.u?'Unit '+p.u:'Connect';
+  return{id:Date.now()+'-'+Math.random().toString(36).slice(2,8),name:set.name.trim(),grade:cls?GR[cls]:'All',
+    mode:(quiz.mode==='exam'?'Exam':'Practice')+(quiz.retry?' (retry)':''),score:r,total:n,percent:Math.round(r/n*100),minutes:Math.round(quiz.secs/6)/10,
+    weak:g.filter(([,[a,t]])=>a/t<.7).map(([id])=>byId[id].name).join('; '),
+    points:g.map(([id,[a,t]])=>`${ul(byId[id])} · ${byId[id].name}: ${a}/${t}`).join('\n'),
+    mistakes:quiz.items.filter(x=>!x.ok).map(it=>`${prompt(it)} | Student: ${yours(it)} | Correct: ${right(it.q)}`).join('\n')};
+}
+let sending=false;
+async function sendQueue(){
+  if(!SHEET_URL||sending)return;sending=true;
+  const st=$('#sent'),box=store.outbox||[];
+  const msg=(t,c,again)=>{st.textContent=t;st.className='sent '+c;st.hidden=false;$('#resend').hidden=!again};
+  if(box.length)msg('Sending your result to your teacher…','wait',false);
+  while(box.length){
+    try{await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(box[0])});box.shift();store.outbox=box;save()}
+    catch(e){msg('Not sent yet. Check your internet, then press Send again.','bad',true);sending=false;return}
+  }
+  if(!$('#res').hidden||st.textContent)msg('✓ Your result was sent to your teacher.','ok',false);
+  sending=false;
+}
 $('#again').addEventListener('click',()=>{renderMap();show('setup')});
 $('#copy').addEventListener('click',()=>{
   const n=quiz.items.length,r=quiz.items.filter(x=>x.ok).length;
@@ -686,7 +713,7 @@ $('#copy').addEventListener('click',()=>{
   try{navigator.clipboard.writeText(txt).then(()=>toast('Report copied.'),fall)}catch(e){fall()}
 });
 
-renderCtrls();route();
+renderCtrls();route();sendQueue();
 }
 </script>
 </body>
