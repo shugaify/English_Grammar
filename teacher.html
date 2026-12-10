@@ -65,7 +65,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .sw i{position:relative;width:56px;height:32px;border-radius:99px;background:var(--line);transition:background .2s}
 .sw i::after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
 .sw[aria-pressed=true] i{background:var(--ok)}.sw[aria-pressed=true] i::after{transform:translateX(-24px)}
-.sw span{min-width:4.5em;text-align:start}.sw[aria-pressed=true] span{color:var(--ok)}.sw[aria-pressed=false] span{color:var(--bad)}
+.sw span{min-width:4.5em;text-align:start}.sw.n[aria-pressed=false] span{color:var(--mut)}.sw[aria-pressed=true] span{color:var(--ok)}.sw[aria-pressed=false] span{color:var(--bad)}
 .cb{padding:6px 18px 20px}
 .row{padding:14px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
 .lab{font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.lab small{font-weight:400;color:var(--mut);font-size:14px}
@@ -110,7 +110,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const G={A:{key:'Grade 11',name:'الصف الحادي عشر',units:["Connect","Connected by Technology","Crime Doesn't Pay","Far and Away","TV Around the World","Working 9 to 5","Going Green"],cnt:[7,16,19,18,17,12,15]},
 B:{key:'Grade 12',name:'الصف الثاني عشر',units:["Connect","Two Is Better Than One","Influential People","What Will They Think of Next?","The World of TV","Do You Really Need It?","The Gender Divide"],cnt:[5,14,17,18,15,16,19]}};
-const DEF=()=>({open:false,n:20,mins:20,mode:'exam',units:[0,1,2,3,4,5,6]});
+const DEF=()=>({open:false,n:20,mins:20,mode:'exam',once:false,since:null,units:[0,1,2,3,4,5,6]});
+const fmtSince=s=>s?new Date(s).toLocaleString('ar',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}):'لحظة الحفظ';
 let pin='',S={},dirty=false;
 try{pin=localStorage.getItem('gq.pin')||''}catch(e){}
 
@@ -134,14 +135,19 @@ function render(){
         <div class="row"><div class="lab">طريقة الاختبار</div>
           <div class="seg"><button data-act="mode" data-v="exam" aria-pressed="${v.mode==='exam'}">اختبار</button><button data-act="mode" data-v="practice" aria-pressed="${v.mode==='practice'}">تدريب</button></div>
           <div class="hint">${v.mode==='exam'?'اختبار: لا يرى الطالب التصحيح إلا في النهاية، ويتنقل بين الأسئلة.':'تدريب: يرى الطالب التصحيح والشرح بعد كل سؤال.'}</div></div>
+        <div class="row"><div class="lab">محاولة واحدة فقط</div>
+          <button class="sw n" data-act="once" aria-pressed="${!!v.once}"><i></i><span>${v.once?'مفعّل':'غير مفعّل'}</span></button>
+          <div class="hint">${v.once?'لا يستطيع الطالب إعادة الاختبار الكامل بالاسم نفسه. تُحسب المحاولات منذ: '+fmtSince(v.since)+'.':'يستطيع الطالب إعادة الاختبار أكثر من مرة.'}</div>
+          ${v.once?'<button class="btn" data-act="reset" style="margin-top:10px">السماح بمحاولة جديدة للجميع</button>':''}</div>
         <div class="row"><div class="lab">الوحدات المشمولة</div>
           <div class="quick"><button data-act="ua">الكل</button><button data-act="un">لا شيء</button></div>
           <div class="units">${g.units.map((t,u)=>`<button class="ub" data-act="u" data-u="${u}" aria-pressed="${v.units.includes(u)}"><b>${u||'C'}</b><span>${esc(t)}</span><small>${g.cnt[u]} سؤال</small></button>`).join('')}</div></div>
       </div>
-      <div class="sum">${v.open?'✓ الطلاب يرون':'✗ الاختبار مغلق. عند فتحه سيرى الطلاب'}: ${all?'كل الأسئلة ('+max+')':n+' سؤالًا'} · ${fmtMins(v.mins)} · ${v.mode==='exam'?'وضع الاختبار':'وضع التدريب'}</div>
+      <div class="sum">${v.open?'✓ الطلاب يرون':'✗ الاختبار مغلق. عند فتحه سيرى الطلاب'}: ${all?'كل الأسئلة ('+max+')':n+' سؤالًا'} · ${fmtMins(v.mins)} · ${v.mode==='exam'?'وضع الاختبار':'وضع التدريب'}${v.once?' · محاولة واحدة':''}</div>
     </section>`}).join('');
 }
-function touch(){dirty=true;status('لديك تغييرات غير محفوظة','dirty');render()}
+let toastReset=false;
+function touch(){dirty=true;status(toastReset?'اضغط «حفظ الإعدادات» لتبدأ جولة جديدة يحق فيها لكل طالب محاولة':'لديك تغييرات غير محفوظة','dirty');toastReset=false;render()}
 
 $('#grid').addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||t.tagName==='INPUT'&&t.type!=='checkbox')return;
@@ -153,6 +159,8 @@ $('#grid').addEventListener('click',e=>{
   else if(a==='m+')v.mins=Math.min(180,v.mins+5);
   else if(a==='m-')v.mins=Math.max(0,v.mins-5);
   else if(a==='mode')v.mode=t.dataset.v;
+  else if(a==='once'){v.once=!v.once;if(v.once)v.since=null}
+  else if(a==='reset'){v.since=null;toastReset=true}
   else if(a==='u'){const u=+t.dataset.u;v.units=v.units.includes(u)?v.units.filter(x=>x!==u):[...v.units,u].sort();if(!v.units.length){v.units=[u];return}}
   else if(a==='ua')v.units=[0,1,2,3,4,5,6];
   else if(a==='un')v.units=[0];

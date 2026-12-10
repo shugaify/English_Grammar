@@ -115,7 +115,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
   <p class="key">Tap a unit to select all its grammar, or tap single points. Dots show your last results on this device: <span><i class="dot hi"></i>80%+</span><span><i class="dot md"></i>50–79%</span><span><i class="dot lo"></i>under 50%</span><span><i class="dot"></i>not tried</span></p>
   <p class="note">Questions are original practice items written to match each grammar point in the books' scope and sequence; they are not copied from the books.</p>
 </div></section>
-<section class="band closed" id="closed" hidden><div class="wrap"><h2>The test is not open yet</h2><p>Your teacher will open it soon. Try again in a moment.</p><button class="btn pri" id="reload">Check again</button></div></section>
+<section class="band closed" id="closed" hidden><div class="wrap"><h2 id="clT">The test is not open yet</h2><p id="clP">Your teacher will open it soon. Try again in a moment.</p><button class="btn pri" id="reload">Check again</button></div></section>
 <div class="go" id="go"><div class="wrap"><span id="count"></span><button class="btn" id="ctlRetry" hidden>Try again</button><button class="btn" id="start">Start</button></div></div>
 </main>
 
@@ -517,7 +517,10 @@ async function loadCtl(){
   applyCtl();
 }
 function applyCtl(){
-  const on=!!ctl,busy=ctlState==='load',err=ctlState==='err',closed=on&&!ctl.open;
+  const done=on0()&&ctl.once&&((store.done||{})[GR[cls]]===ctl.since);
+  const on=!!ctl,busy=ctlState==='load',err=ctlState==='err',closed=on&&(!ctl.open||done);
+  $('#clT').textContent=done?'You have already taken this test':'The test is not open yet';
+  $('#clP').textContent=done?'Your teacher allows one attempt. Ask your teacher if you need another try.':'Your teacher will open it soon. Try again in a moment.';
   ['#nqL','#modeL','#picks'].forEach(s=>$(s).hidden=on);
   $('#minsL').hidden=on||set.mode!=='exam';
   $('#map').classList.toggle('locked',on);
@@ -577,7 +580,20 @@ $('#name').addEventListener('input',e=>{set.name=e.target.value;save()});
 $('#nq').addEventListener('change',e=>{set.n=+e.target.value;save();renderMap()});
 $('#mins').addEventListener('change',e=>{set.mins=+e.target.value;save()});
 $('#mode').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;set.mode=m;save();renderCtrls()});
-$('#start').addEventListener('click',()=>{if(!set.name.trim()){toast('Write your full name first.');$('#name').focus();return}build(pick())});
+const on0=()=>!!ctl;
+function markDone(){if(ctl&&ctl.once){(store.done=store.done||{})[GR[cls]]=ctl.since;save()}}
+$('#start').addEventListener('click',async()=>{
+  if(!set.name.trim()){toast('Write your full name first.');$('#name').focus();return}
+  if(ctl&&ctl.once){
+    const b=$('#start');b.disabled=true;b.textContent='Checking…';
+    try{
+      const r=await (await fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'canStart',grade:GR[cls],name:set.name.trim()})})).json();
+      if(r.blocked){markDone();applyCtl();window.scrollTo(0,0);return}
+    }catch(e){}
+    renderMap();
+  }
+  build(pick());
+});
 
 function pick(){
   const pools=shuffle(PTS.filter(p=>sel.has(p.id))).map(p=>shuffle(p.qs.map((_,i)=>({p:p.id,qi:i}))));
@@ -698,6 +714,7 @@ function finish(){
   quiz.secs=Math.round((Date.now()-quiz.t0)/1000);
   quiz.items.forEach(it=>{if(!it.chk){it.ok=grade(it);it.chk=true}const h=store.hist[it.p]||[0,0];store.hist[it.p]=[h[0]+(it.ok?1:0),h[1]+1]});
   if(SHEET_URL){(store.outbox=store.outbox||[]).push(payload())}
+  if(!quiz.retry)markDone();
   save();rf='x';renderRes();show('res');sendQueue();
 }
 function groups(){const g={};quiz.items.forEach(it=>{(g[it.p]=g[it.p]||[0,0]);g[it.p][0]+=it.ok?1:0;g[it.p][1]++});return Object.entries(g).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])}
@@ -709,7 +726,7 @@ function renderRes(){
   const m=quiz.secs;
   $('#meta').textContent=[set.name.trim()||null,cls?GR[cls]:null,new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}),`${m/60|0} min ${m%60} s`,quiz.mode==='exam'?'Exam mode':'Practice mode'].filter(Boolean).join(' · ');
   $('#rows').innerHTML=groups().map(([id,[a,t]])=>{const p=byId[id];return`<div class="row ${p.b}"><span class="rn"><b>${p.u?'Unit '+p.u:'Connect'}</b>${esc(p.name)}${a<t?`<small>${esc(p.tip)}</small>`:''}</span><span class="rbar"><i style="width:${a/t*100}%"></i></span><span class="rv">${a}/${t}</span></div>`}).join('');
-  $('#retry').disabled=r===n;$('#rep').hidden=true;$('#sent').hidden=true;$('#sent').textContent='';$('#resend').hidden=true;renderRev();
+  $('#retry').disabled=r===n;$('#retry').hidden=$('#again').hidden=!!(ctl&&ctl.once);$('#rep').hidden=true;$('#sent').hidden=true;$('#sent').textContent='';$('#resend').hidden=true;renderRev();
 }
 function renderRev(){
   document.querySelectorAll('#rf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===rf));
